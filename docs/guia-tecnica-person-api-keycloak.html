@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía técnica Person API Keycloak</title>
+<meta name="claude:search" content="Presentación apaisada de doce diapositivas: guía técnica para preparar el entorno, configurar, desplegar con Skaffold sobre Docker Compose o Podman, ejecutar paso a paso y probar una API REST de Spring Boot protegida con JWT emitidos por Keycloak, con logs en Grafana Loki y dashboard en Grafana. Incluye comandos, diagramas, pruebas con Maven, Postman y CircleCI, y dos tablas de lecciones aprendidas con síntoma, causa y solución.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#eef3f5);--mut:light-dark(#4b5a61,#a7b6bd);--red:light-dark(#e3120b,#ff5b4f);--sl:light-dark(#2e6f8e,#7cc3e3);--pn:light-dark(#e3ecf0,#18272f);--rl:light-dark(#c8d5db,#2c3d46);--gr:light-dark(#d5dfe4,#0a1115)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--gr);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.deck{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
+.deck::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;height:100%;scroll-snap-align:start;display:grid;place-items:center;padding:16px}
+.fr{width:min(100%,calc((100dvh - 88px) * 16 / 9));aspect-ratio:16/9;container-type:inline-size;background:var(--bg);overflow:auto;padding:2.8cqi 3.4cqi 1.8cqi;display:flex;flex-direction:column;gap:1.3cqi;font-size:max(13px,1.1cqi);line-height:1.42}
+.tab{align-self:flex-start;background:var(--red);color:#fff;font-weight:600;font-size:max(13px,1cqi);padding:.3em .8em}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:max(30px,3.9cqi)}
+h2{font-size:max(24px,2.45cqi)}
+h3{font-size:1.12em;margin:0 0 .45em;font-weight:700}
+p{margin:0 0 .6em}
+ul{margin:0;padding-left:1.1em}li{margin-bottom:.4em}
+a{color:var(--sl)}
+.cols{display:grid;gap:2.2cqi;flex:1;align-items:start}
+.cols>*+*{border-left:1px solid var(--rl);padding-left:2.2cqi}
+.src{margin-top:auto;font-size:max(13px,.88cqi);color:var(--mut);border-top:1px solid var(--rl);padding-top:.7cqi}
+pre{background:var(--pn);padding:1cqi 1.2cqi;margin:0 0 .8em;font:max(13px,.92cqi)/1.45 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto}
+pre,code,svg .m{font-variant-ligatures:none}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.92em;overflow-wrap:anywhere}
+.c{color:var(--mut)}
+.r{color:var(--red)}.s{color:var(--sl)}.mu{color:var(--mut)}
+.lead{font-size:1.25em;line-height:1.38}
+.note{font-size:.92em;color:var(--mut)}
+.big{font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:2.4em;line-height:1;color:var(--red)}
+figure{margin:0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-size:.9em;color:var(--mut);margin-top:.4em}
+svg text{fill:currentColor}
+svg .bx{fill:var(--bg);stroke:var(--ink);stroke-width:1.2}
+svg .pn{fill:var(--pn)}
+svg .ac{fill:var(--bg);stroke:var(--red);stroke-width:2.4}
+svg .ln{stroke:currentColor;stroke-width:1.3;fill:none}
+svg .lr{stroke:var(--red);stroke-width:1.6;fill:none}
+svg .ds{stroke-dasharray:5 4}
+svg .tm{fill:var(--mut)}svg .tr{fill:var(--red)}svg .ts{fill:var(--sl)}svg .tw{fill:#fff}
+svg .b{font-weight:600}
+svg .h text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.w72 svg{width:66%;margin-inline:auto}.w85 svg{width:85%;margin-inline:auto}
+svg .m{font-family:"JetBrains Mono",ui-monospace,monospace}
+svg .fs{fill:var(--sl)}svg .fr2{fill:var(--red)}
+.t{width:100%;border-collapse:collapse}
+.t th{text-align:left;font-weight:700;border-bottom:2px solid var(--ink);padding:.35em .8em .35em 0;vertical-align:bottom}
+.t td{border-bottom:1px solid var(--rl);padding:.45em .8em .45em 0;vertical-align:top}
+.cover{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:3cqi;align-items:center;flex:1}
+.line{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:3px solid var(--red);margin-top:.6cqi}
+.line a{position:relative;padding:1.3cqi 1.2cqi 0 0;color:inherit;text-decoration:none;display:block}
+.line a::before{content:"";position:absolute;top:-10.5px;left:0;width:12px;height:12px;border-radius:50%;background:var(--bg);border:3px solid var(--red)}
+.line b{display:block;font-size:1.08em}
+.line span{color:var(--mut);font-size:.92em}
+.line a:hover b{color:var(--red)}
+.risk{counter-reset:k;list-style:none;padding:0}
+.risk li{border-bottom:1px solid var(--rl);padding:.25em 0 .55em;margin:0}
+.risk b{display:block}
+.chk{list-style:none;padding:0}
+.chk li{padding-left:1.5em;position:relative}
+.chk li::before{content:"";position:absolute;left:0;top:.38em;width:.75em;height:.42em;border-left:3px solid var(--sl);border-bottom:3px solid var(--sl);transform:rotate(-45deg)}
+.nav{height:56px;flex:none;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 16px;background:var(--bg);border-top:1px solid var(--rl)}
+.nav button{min-width:44px;height:44px;border:1px solid var(--rl);background:var(--bg);color:var(--ink);font:600 15px Inter,system-ui,sans-serif;padding:0 14px;cursor:pointer}
+.nav button:hover{border-color:var(--ink)}
+#cnt{min-width:16ch;text-align:center;font-variant-numeric:tabular-nums;font-size:15px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--sl);outline-offset:2px}
+.line.l5{grid-template-columns:repeat(5,minmax(0,1fr))}.line.l6{grid-template-columns:repeat(6,minmax(0,1fr))}
+ol.steps{margin:0;padding-left:1.3em}ol.steps li{margin-bottom:.35em}ol.steps pre{margin:.25em 0 .2em}
+.w92 svg{width:92%;margin-inline:auto}
+@media (max-width:820px){
+ .w92 svg{width:100%}
+ .line.l5,.line.l6{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .w72 svg,.w85 svg{width:100%}
+ .slide{place-items:start;overflow-y:auto;padding:0}
+ .fr{width:100%;aspect-ratio:auto;min-height:100%;overflow:visible;padding:20px 16px 24px;font-size:15px;gap:14px}
+ h1{font-size:32px}h2{font-size:25px}
+ .cols,.cover{grid-template-columns:minmax(0,1fr)!important}
+ .cols>*+*{border-left:0;padding-left:0;border-top:1px solid var(--rl);padding-top:14px}
+ .dia{overflow-x:auto}.dia svg{min-width:700px}
+ pre{font-size:13px;padding:10px 12px}
+ .line{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}
+ .line a{padding:14px 12px 0 0}
+ .src,.tab{font-size:13px}
+ #fs{display:none}
+}
+@media (max-width:600px){.t{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rl)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){.deck{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--red)"/></marker>
+</defs></svg>
+
+<main class="deck" id="deck" tabindex="-1">
+
+<!-- Portada -->
+<section class="slide" id="portada" aria-roledescription="diapositiva" aria-label="Portada">
+<div class="fr">
+ <span class="tab">Guía técnica · Person API con Keycloak</span>
+ <div class="cover">
+  <div>
+   <h1>Person API con Keycloak: preparar, configurar, desplegar con Skaffold, ejecutar y probar</h1>
+   <p class="lead" style="margin-top:1.1em">Keycloak emite los JWT, la API de Spring Boot los valida como resource server, los logs van a Loki y Grafana los muestra por nivel. Skaffold construye la imagen y levanta todo en Docker Compose con un solo comando.</p>
+   <p class="note">Rama <code>feature/person-api-jwt-keycloak-loki</code> (commit <code>db12c2a</code>). Ensayado de punta a punta con Podman 5.7, podman-compose y Skaffold 2.26: build, despliegue, colección de Postman y <code>mvn verify</code>.</p>
+  </div>
+  <figure>
+   <svg viewBox="0 0 600 420" role="img" aria-label="Skaffold construye la imagen y su hook levanta app, Keycloak, Loki y Grafana en Compose; el cliente pide el token a Keycloak y llama a la API con Bearer">
+    <rect width="600" height="420" rx="14" class="pn"/>
+    <text x="24" y="30" font-size="14" class="b">Tu máquina</text>
+    <rect x="250" y="40" width="140" height="56" class="bx" rx="6"/>
+    <text x="320" y="64" font-size="13" text-anchor="middle" class="b">Skaffold 2.26</text>
+    <text x="320" y="82" font-size="11" text-anchor="middle" class="tm m">skaffold build</text>
+    <line x1="390" y1="68" x2="428" y2="68" class="ln" marker-end="url(#ar)"/>
+    <rect x="430" y="40" width="150" height="56" class="bx" rx="6"/>
+    <text x="505" y="64" font-size="13" text-anchor="middle" class="b">Imagen</text>
+    <text x="505" y="82" font-size="11" text-anchor="middle" class="tm">:commit · Java 25</text>
+    <line x1="505" y1="96" x2="505" y2="122" class="ln" marker-end="url(#ar)"/>
+    <text x="498" y="114" font-size="11" text-anchor="end">hook: compose up -d</text>
+    <rect x="160" y="124" width="428" height="282" rx="10" fill="none" style="stroke:var(--sl)" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="576" y="142" font-size="12" text-anchor="end" class="ts b">Docker Compose</text>
+    <rect x="178" y="150" width="160" height="62" class="bx" rx="6"/>
+    <text x="258" y="172" font-size="13" text-anchor="middle" class="b">Keycloak 26.8</text>
+    <text x="258" y="188" font-size="11" text-anchor="middle" class="tm">realm persons</text>
+    <text x="258" y="204" font-size="12" text-anchor="middle" class="tr b">127.0.0.1:8081</text>
+    <rect x="178" y="252" width="160" height="70" class="ac" rx="6"/>
+    <text x="258" y="276" font-size="14" text-anchor="middle" class="b">app</text>
+    <text x="258" y="293" font-size="11" text-anchor="middle" class="tm">Spring Boot 4.2 · H2</text>
+    <text x="258" y="312" font-size="12" text-anchor="middle" class="tr b">127.0.0.1:8080</text>
+    <rect x="420" y="252" width="152" height="70" class="bx" rx="6"/>
+    <text x="496" y="278" font-size="14" text-anchor="middle" class="b">Loki 3.7</text>
+    <text x="496" y="300" font-size="12" text-anchor="middle" class="tr b">127.0.0.1:3100</text>
+    <rect x="420" y="342" width="152" height="54" class="bx" rx="6"/>
+    <text x="496" y="364" font-size="14" text-anchor="middle" class="b">Grafana 13.4</text>
+    <text x="496" y="384" font-size="12" text-anchor="middle" class="tr b">127.0.0.1:3000</text>
+    <line x1="258" y1="252" x2="258" y2="214" class="ln" marker-end="url(#ar)"/>
+    <text x="266" y="238" font-size="11">claves JWKS</text>
+    <line x1="338" y1="287" x2="418" y2="287" class="lr" marker-end="url(#arr)"/>
+    <text x="378" y="279" font-size="11" text-anchor="middle" class="tr">logs JSON</text>
+    <line x1="496" y1="342" x2="496" y2="324" class="ln" marker-end="url(#ar)"/>
+    <text x="504" y="337" font-size="11">LogQL</text>
+    <rect x="12" y="150" width="124" height="62" class="bx" rx="6"/>
+    <text x="74" y="176" font-size="13" text-anchor="middle" class="b">curl · Postman</text>
+    <text x="74" y="194" font-size="11" text-anchor="middle" class="tm">client_credentials</text>
+    <line x1="136" y1="181" x2="176" y2="181" class="ln" marker-end="url(#ar)"/>
+    <text x="156" y="173" font-size="11" text-anchor="middle">token</text>
+    <path d="M74 212V287H176" class="ln" marker-end="url(#ar)"/>
+    <text x="82" y="262" font-size="11">Bearer</text>
+    <rect x="12" y="342" width="124" height="54" class="bx" rx="6"/>
+    <text x="74" y="373" font-size="13" text-anchor="middle" class="b">Navegador</text>
+    <line x1="136" y1="369" x2="418" y2="369" class="ln" marker-end="url(#ar)"/>
+    <text x="277" y="361" font-size="11" text-anchor="middle">dashboard Logs by level</text>
+   </svg>
+  </figure>
+ </div>
+ <nav class="line l6" aria-label="Recorrido de la guía">
+  <a href="#preparar"><b>Preparar</b><span>Podman, Skaffold oficial, JDK 25</span></a>
+  <a href="#configurar"><b>Configurar</b><span>issuer, audiencia y realm</span></a>
+  <a href="#desplegar"><b>Desplegar</b><span>skaffold build</span></a>
+  <a href="#ejecutar"><b>Ejecutar</b><span>token y CRUD</span></a>
+  <a href="#automaticas"><b>Probar</b><span>mvn verify y Newman</span></a>
+  <a href="#lecciones-entorno"><b>Lecciones</b><span>lo que falló y su arreglo</span></a>
+ </nav>
+</div>
+</section>
+
+<!-- Preparar -->
+<section class="slide" id="preparar" aria-roledescription="diapositiva" aria-label="Preparación del entorno">
+<div class="fr">
+ <span class="tab">Preparar</span>
+ <h2>Antes del primer build: Skaffold oficial v2, el socket de Podman activo y cuatro puertos libres</h2>
+ <div class="cols" style="grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)">
+  <table class="t stack">
+   <thead><tr><th>Herramienta</th><th>Versión probada</th><th>Para qué</th></tr></thead>
+   <tbody>
+    <tr><td><b>Podman + podman-compose</b><br><span class="note">o Docker + Compose v2</span></td><td>5.7 / 1.5</td><td>Imagen y los cuatro servicios</td></tr>
+    <tr><td><b>podman.socket</b></td><td>activo</td><td>Skaffold habla con la API Docker a través de él</td></tr>
+    <tr><td><b>Skaffold</b>, binario oficial</td><td>2.26.0</td><td><code>skaffold build</code> con el esquema <code>v4beta13</code></td></tr>
+    <tr><td><b>JDK + Maven</b></td><td>25 / 3.9</td><td><code>mvn verify</code> fuera de Docker</td></tr>
+    <tr><td><b>curl, jq</b></td><td>—</td><td>Tokens y llamadas a mano</td></tr>
+    <tr><td><b>Node + Newman</b>, Postman o Insomnia</td><td>Node 26 · Newman 6</td><td>Colección de pruebas</td></tr>
+   </tbody>
+  </table>
+  <div>
+   <h3>Comprobaciones</h3>
+<pre>skaffold version                        <span class="c"># v2.26.0</span>
+systemctl --user is-active podman.socket <span class="c"># active</span>
+java -version                           <span class="c"># 25</span>
+ss -ltn | grep -E ':(8080|8081|3000|3100) '   <span class="c"># sin salida</span></pre>
+   <h3 style="margin-top:.8em">Si falta el socket de Podman</h3>
+<pre>systemctl --user enable --now podman.socket
+echo 'export DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock' &gt;&gt; ~/.bashrc</pre>
+   <p class="note">Si <code>ss</code> lista algún puerto, suele ser otro stack de Compose (incluso este mismo proyecto ya levantado): <code>docker ps</code> lo muestra.</p>
+  </div>
+ </div>
+ <p class="src">Versiones del entorno donde se ensayó la guía. Fuente: pom.xml (Java 25, Spring Boot 4.2.1), skaffold.yaml, docker-compose.yml.</p>
+</div>
+</section>
+
+<!-- Instalar Skaffold -->
+<section class="slide" id="skaffold" aria-roledescription="diapositiva" aria-label="Instalar Skaffold">
+<div class="fr">
+ <span class="tab">Preparar · Skaffold</span>
+ <h2>El snap «skaffold» no es el oficial: trae la v0.25 de 2019 y no entiende el skaffold.yaml del proyecto</h2>
+ <div class="cols" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)">
+  <div>
+   <h3>Instalación correcta, con checksum</h3>
+<pre>sudo snap remove skaffold
+cd /tmp
+curl -LO https://storage.googleapis.com/skaffold/releases/latest/skaffold-linux-amd64
+curl -LO https://storage.googleapis.com/skaffold/releases/latest/skaffold-linux-amd64.sha256
+sha256sum -c skaffold-linux-amd64.sha256        <span class="c"># skaffold-linux-amd64: OK</span>
+sudo install skaffold-linux-amd64 /usr/local/bin/skaffold
+hash -r &amp;&amp; skaffold version                     <span class="c"># v2.26.0</span>
+cd -</pre>
+   <p class="note"><code>hash -r</code> hace que bash olvide la ruta antigua <code>/snap/bin/skaffold</code>; también vale abrir una terminal nueva.</p>
+  </div>
+  <div>
+   <h3>Cómo se reconoce el problema</h3>
+<pre><span class="r">FATA creating runner: parsing skaffold config:
+unknown api version: 'skaffold/v4beta13'</span></pre>
+<pre><span class="r">-bash: /snap/bin/skaffold: No such file or directory</span></pre>
+   <ul>
+    <li>El primero: versión demasiado vieja. <code>snap list | grep skaffold</code> muestra el publicador <code>terraform-snap</code>.</li>
+    <li>El segundo: el snap ya se quitó, pero la shell recuerda su ruta.</li>
+    <li>El aviso «Your Skaffold version might be too old» de la v0.25 apunta a la misma URL oficial.</li>
+   </ul>
+  </div>
+ </div>
+ <p class="src">Lección aprendida en esta sesión. La URL y el archivo .sha256 son los oficiales de Skaffold (Google Cloud Storage).</p>
+</div>
+</section>
+
+<!-- Configurar -->
+<section class="slide" id="configurar" aria-roledescription="diapositiva" aria-label="Configuración">
+<div class="fr">
+ <span class="tab">Configurar</span>
+ <h2>El token dice que lo emitió localhost:8081, pero la API descarga las claves por la red interna: por eso hay dos URLs</h2>
+ <div class="cols" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)">
+  <div>
+   <figure class="dia">
+    <svg viewBox="-2 0 564 210" role="img" aria-label="El cliente pide el token por localhost:8081; la app valida el emisor localhost:8081 pero descarga las claves desde keycloak:8080 dentro de la red de Compose">
+     <g font-size="12" text-anchor="middle">
+      <rect x="0" y="20" width="120" height="56" class="bx" rx="6"/><text x="60" y="44" class="b">Cliente</text><text x="60" y="62" font-size="11" class="tm">en el host</text>
+      <rect x="220" y="20" width="140" height="56" class="bx" rx="6"/><text x="290" y="44" class="b">Keycloak</text><text x="290" y="62" font-size="11" class="tm">realm persons</text>
+      <rect x="220" y="140" width="140" height="56" class="ac" rx="6"/><text x="290" y="164" class="b">app</text><text x="290" y="182" font-size="11" class="tm">resource server</text>
+      <line x1="120" y1="48" x2="218" y2="48" class="ln" marker-end="url(#ar)"/>
+      <text x="169" y="40" font-size="11">localhost:8081</text>
+      <line x1="290" y1="140" x2="290" y2="78" class="lr" marker-end="url(#arr)"/>
+      <text x="298" y="106" font-size="11" text-anchor="start" class="tr">JWKS por keycloak:8080</text>
+      <path d="M60 76V168H218" class="ln" marker-end="url(#ar)"/>
+      <text x="68" y="128" font-size="11" text-anchor="start">Bearer</text>
+      <text x="372" y="160" font-size="11" text-anchor="start">iss = localhost:8081</text>
+      <text x="372" y="176" font-size="11" text-anchor="start">aud = persons-api</text>
+      <text x="372" y="192" font-size="11" text-anchor="start">scope → permisos</text>
+     </g>
+    </svg>
+   </figure>
+<pre>ISSUER_URI: http://localhost:8081/realms/persons
+SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI:
+  http://keycloak:8080/realms/persons/protocol/openid-connect/certs
+KC_HOSTNAME: http://localhost:8081</pre>
+  </div>
+  <div>
+   <table class="t">
+    <tbody>
+     <tr><td><b>Realm</b></td><td><code>keycloak/persons-realm.json</code>, importado al arrancar (<code>start-dev --import-realm</code>)</td></tr>
+     <tr><td><b>Clientes</b></td><td><code>persons-reader</code> → scope <code>persons.read</code><br><code>persons-writer</code> → <code>persons.read</code> y <code>persons.write</code><br>Secreto: <code>&lt;cliente&gt;-secret</code></td></tr>
+     <tr><td><b>Audiencia</b></td><td>Mapper que añade <code>aud: persons-api</code>; la API exige esa audiencia</td></tr>
+     <tr><td><b>Permisos</b></td><td><code>GET /api/**</code> pide <code>SCOPE_persons.read</code>; el resto, <code>SCOPE_persons.write</code>; solo <code>/actuator/health</code> es público</td></tr>
+     <tr><td><b>Token</b></td><td>Dura 300 s (valor por defecto de Keycloak)</td></tr>
+     <tr><td><b>App</b></td><td>Perfil <code>loki</code>, H2 en memoria, Flyway con <code>ddl-auto: validate</code>, hilos virtuales, páginas de hasta 100</td></tr>
+     <tr><td><b>Grafana</b></td><td><code>admin</code> / <code>${GRAFANA_ADMIN_PASSWORD:-admin}</code></td></tr>
+    </tbody>
+   </table>
+  </div>
+ </div>
+ <p class="src">Fuente: docker-compose.yml, application.yml, SecurityConfig, keycloak/persons-realm.json. Credenciales de demostración, solo para uso local.</p>
+</div>
+</section>
+
+<!-- Desplegar -->
+<section class="slide" id="desplegar" aria-roledescription="diapositiva" aria-label="Despliegue con Skaffold">
+<div class="fr">
+ <span class="tab">Desplegar</span>
+ <h2>skaffold build construye la imagen y su hook la entrega a Compose: se usa build, no run ni dev</h2>
+ <figure class="dia">
+  <svg viewBox="-2 0 964 170" role="img" aria-label="Flujo: DOCKER_HOST al socket de Podman, skaffold build, construcción de la imagen, etiqueta por commit y hook que ejecuta docker compose up">
+   <g font-size="12" text-anchor="middle">
+    <rect x="0" y="40" width="160" height="74" class="bx" rx="6"/><text x="80" y="66" class="b">DOCKER_HOST</text><text x="80" y="84" font-size="11" class="tm">socket de Podman</text><text x="80" y="100" font-size="11" class="tm">(con Docker, no hace falta)</text>
+    <line x1="160" y1="77" x2="184" y2="77" class="ln" marker-end="url(#ar)"/>
+    <rect x="186" y="40" width="180" height="74" class="bx" rx="6"/><text x="276" y="66" class="b">skaffold build</text><text x="276" y="84" font-size="11" class="tm m">--cache-artifacts=false</text>
+    <line x1="366" y1="77" x2="390" y2="77" class="ln" marker-end="url(#ar)"/>
+    <rect x="392" y="40" width="170" height="74" class="bx" rx="6"/><text x="477" y="66" class="b">Dockerfile</text><text x="477" y="84" font-size="11" class="tm">Maven 3.9 + Temurin 25</text><text x="477" y="100" font-size="11" class="tm">→ JRE 25, uid 1000</text>
+    <line x1="562" y1="77" x2="586" y2="77" class="ln" marker-end="url(#ar)"/>
+    <rect x="588" y="40" width="150" height="74" class="bx" rx="6"/><text x="663" y="66" class="b">Etiqueta</text><text x="663" y="84" font-size="11" class="m">:db12c2a</text><text x="663" y="100" font-size="11" class="tm">-dirty si hay cambios</text>
+    <line x1="738" y1="77" x2="762" y2="77" class="lr" marker-end="url(#arr)"/>
+    <rect x="764" y="40" width="196" height="74" class="ac" rx="6"/><text x="862" y="62" class="b">hook after</text><text x="862" y="80" font-size="11" class="m">APP_IMAGE=$SKAFFOLD_IMAGE</text><text x="862" y="96" font-size="11" class="m">compose up -d --no-build</text>
+    <text x="480" y="150" font-size="11" class="tm">Resultado: app, keycloak, loki y grafana en marcha. El build con caché de capas tarda unos 15 s; el primero, varios minutos.</text>
+   </g>
+  </svg>
+ </figure>
+ <div class="cols" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)">
+  <div>
+   <h3>Comandos</h3>
+<pre>export DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock
+skaffold build --cache-artifacts=false
+docker compose ps
+
+<span class="c"># alternativa sin Skaffold</span>
+docker compose up -d --build
+<span class="c"># parar</span>
+docker compose down</pre>
+  </div>
+  <div>
+   <h3>Por qué así</h3>
+   <ul>
+    <li>El deployer de Compose de Skaffold (<code>deploy.docker.useCompose</code>) no está implementado: el despliegue va en el hook posterior al build.</li>
+    <li>Si la imagen está en la caché de Skaffold, el build y el hook se saltan: de ahí <code>--cache-artifacts=false</code>.</li>
+    <li><code>useDockerCLI: true</code> construye con el comando <code>docker</code>, pero Skaffold sigue consultando la API Docker: sin <code>DOCKER_HOST</code>, falla con Podman.</li>
+    <li><code>skaffold run</code>, <code>dev</code> y <code>delete</code> no se usan: para bajar el stack, <code>docker compose down</code>.</li>
+   </ul>
+  </div>
+ </div>
+ <p class="src">Fuente: skaffold.yaml, Dockerfile, README.md. Ensayado: <code>Build [claude-ai-spring-boot-plantilla] succeeded</code> y los cuatro contenedores en marcha.</p>
+</div>
+</section>
+
+<!-- Ejecutar -->
+<section class="slide" id="ejecutar" aria-roledescription="diapositiva" aria-label="Ejecución paso a paso">
+<div class="fr">
+ <span class="tab">Ejecutar</span>
+ <h2>Paso a paso: de la rama al primer 201, esperando a que Keycloak termine de arrancar</h2>
+ <div class="cols" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
+  <ol class="steps">
+   <li><b>Rama y despliegue</b><pre>git checkout feature/person-api-jwt-keycloak-loki
+export DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock
+skaffold build --cache-artifacts=false</pre></li>
+   <li><b>Espera a Keycloak</b> (en el ensayo, alrededor de un minuto)<pre>until curl -sf localhost:8081/realms/persons/.well-known/openid-configuration \
+  &gt;/dev/null; do sleep 3; done
+curl -s localhost:8080/actuator/health   <span class="c"># {"groups":[…],"status":"UP"}</span></pre></li>
+   <li><b>Pide un token</b> (dura 5 minutos)<pre>TOKEN=$(curl -s localhost:8081/realms/persons/protocol/openid-connect/token \
+  -d grant_type=client_credentials -d client_id=persons-writer \
+  -d client_secret=persons-writer-secret | jq -r .access_token)
+H="Authorization: Bearer $TOKEN"; J='Content-Type: application/json'</pre></li>
+   <li><b>Crea, lista, actualiza y borra</b><pre>curl -i -H "$H" -H "$J" localhost:8080/api/v1/persons \
+  -d '{"firstName":"Ada","lastName":"Lovelace",
+       "email":"ada@example.com","dateOfBirth":"1815-12-10"}'
+curl -s -H "$H" 'localhost:8080/api/v1/persons?page=0&amp;size=20&amp;sort=lastName,asc' | jq
+curl -s -X PUT -H "$H" -H "$J" localhost:8080/api/v1/persons/1 \
+  -d '{"firstName":"Ada","lastName":"King","email":"ada@example.com","version":0}'
+curl -s -o /dev/null -w '%{http_code}\n' -X DELETE -H "$H" localhost:8080/api/v1/persons/1</pre></li>
+  </ol>
+  <div>
+   <h3>Qué esperar</h3>
+   <table class="t">
+    <tbody>
+     <tr><td><b>201</b></td><td>Creada; cabecera <code>Location: /api/v1/persons/1</code></td></tr>
+     <tr><td><b>200</b></td><td>Lista con <code>content</code> y <code>page</code></td></tr>
+     <tr><td><b>200</b></td><td>PUT con la <code>version</code> actual (empieza en 0)</td></tr>
+     <tr><td><b>204</b></td><td>Borrada</td></tr>
+    </tbody>
+   </table>
+   <h3 style="margin-top:.9em">Servicios</h3>
+   <ul>
+    <li>API: <code>http://localhost:8080/api/v1/persons</code></li>
+    <li>Keycloak: <code>http://localhost:8081</code></li>
+    <li>Grafana: <code>http://localhost:3000/d/logs-by-level</code></li>
+    <li>Loki: <code>http://localhost:3100/ready</code></li>
+   </ul>
+   <p class="note">Los servicios no tienen healthcheck: <code>docker compose ps</code> dice «Up» aunque Keycloak siga arrancando.</p>
+  </div>
+ </div>
+ <p class="src">Fuente: README.md y PersonController. Probado en esta sesión: el POST devolvió 201 con <code>Location: /api/v1/persons/1</code>.</p>
+</div>
+</section>
+
+<!-- Pruebas manuales -->
+<section class="slide" id="manuales" aria-roledescription="diapositiva" aria-label="Pruebas de seguridad y errores">
+<div class="fr">
+ <span class="tab">Probar · Seguridad y errores</span>
+ <h2>Un token de solo lectura, uno sin token y datos inválidos: así se comprueba que la API rechaza lo que debe</h2>
+ <div class="cols" style="grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)">
+  <div>
+<pre><span class="c"># token de solo lectura</span>
+RO=$(curl -s localhost:8081/realms/persons/protocol/openid-connect/token \
+  -d grant_type=client_credentials -d client_id=persons-reader \
+  -d client_secret=persons-reader-secret | jq -r .access_token)
+c(){ curl -s -o /dev/null -w "%{http_code}\n" "$@"; }
+
+c localhost:8080/api/v1/persons                                    <span class="c"># 401</span>
+c -H "Authorization: Bearer $RO" localhost:8080/api/v1/persons     <span class="c"># 200</span>
+c -H "Authorization: Bearer $RO" -H "$J" localhost:8080/api/v1/persons \
+  -d '{"firstName":"Alan","lastName":"Turing","email":"alan@example.com"}'   <span class="c"># 403</span>
+c -H "$H" -H "$J" localhost:8080/api/v1/persons \
+  -d '{"firstName":"","lastName":"X","email":"no-es-email"}'       <span class="c"># 400</span>
+c -H "$H" 'localhost:8080/api/v1/persons?sort=noExiste'            <span class="c"># 400</span>
+c -H "$H" localhost:8080/api/v1/persons/999999                     <span class="c"># 404</span></pre>
+   <p class="note">Para el 409, crea dos veces el mismo email, o envía un PUT con una <code>version</code> anterior a la actual.</p>
+  </div>
+  <div>
+   <h3>Tabla de respuestas</h3>
+   <table class="t">
+    <tbody>
+     <tr><td><b class="r">400</b></td><td>Validación, o <code>sort</code> por un campo que no existe</td></tr>
+     <tr><td><b class="r">401</b></td><td>Sin token, caducado o de otro emisor o audiencia</td></tr>
+     <tr><td><b class="r">403</b></td><td>Falta el scope <code>persons.write</code></td></tr>
+     <tr><td><b class="r">404</b></td><td>La persona no existe</td></tr>
+     <tr><td><b class="r">409</b></td><td>Email duplicado o <code>version</code> desactualizada</td></tr>
+    </tbody>
+   </table>
+   <p style="margin-top:.6em">Todos los errores salen como Problem Details (<code>application/problem+json</code>, RFC 9457).</p>
+  </div>
+ </div>
+ <p class="src">Fuente: SecurityConfig y ApiExceptionHandler. Los mismos casos están en la colección de Postman y se ensayaron con Newman.</p>
+</div>
+</section>
+
+<!-- Pruebas automáticas -->
+<section class="slide" id="automaticas" aria-roledescription="diapositiva" aria-label="Pruebas automatizadas">
+<div class="fr">
+ <span class="tab">Probar · Automatizadas</span>
+ <h2>Tres niveles de prueba: 7 tests sin Keycloak, la colección contra el stack real y CircleCI en cada push</h2>
+ <div class="cols" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+  <div>
+   <h3>mvn verify</h3>
+   <p class="big">7 tests</p>
+   <ul>
+    <li><code>createsReadsUpdatesAndDeletes</code></li>
+    <li><code>rejectsInvalidInput</code></li>
+    <li><code>rejectsDuplicateEmailAndStaleVersion</code></li>
+    <li><code>returnsNotFoundForUnknownPerson</code></li>
+    <li><code>rejectsMissingOrInvalidToken</code></li>
+    <li><code>rejectsMissingScope</code></li>
+    <li><code>exposesOnlyHealthWithoutToken</code></li>
+   </ul>
+   <p class="note">El test firma sus propios JWT y sirve las claves desde un servidor HTTP local: no necesita Keycloak. En el ensayo tardó unos 25 s.</p>
+  </div>
+  <div>
+   <h3>Colección Postman / Newman</h3>
+   <p class="big">23 requests</p>
+   <p>Salud, tokens de los dos clientes, CRUD, los siete errores esperados, limpieza y consultas a Loki. Guarda los tokens en variables y genera un email único en cada ejecución.</p>
+<pre>npx -y newman@6 run postman/\
+person-api-keycloak.postman_collection.json</pre>
+   <p class="note">Ensayada: 25 comprobaciones, 0 fallos. En Postman: Import y Run collection. En Insomnia: Import → From File.</p>
+  </div>
+  <div>
+   <h3>CircleCI</h3>
+   <p class="big" style="color:var(--ink)">2 jobs</p>
+   <ul>
+    <li><b>verify</b>: <code>cimg/openjdk:25.0</code>, caché de Maven, <code>mvn -B verify</code> y publica los informes de Surefire.</li>
+    <li><b>image</b>, tras verify: valida <code>docker-compose.yml</code> y construye la imagen de la app.</li>
+   </ul>
+   <p class="note">Configuración en <code>.circleci/config.yml</code>. No se ha ejecutado en CircleCI durante esta sesión.</p>
+  </div>
+ </div>
+ <p class="src">Fuente: PersonApiTest, postman/person-api-keycloak.postman_collection.json, .circleci/config.yml.</p>
+</div>
+</section>
+
+<!-- Observar -->
+<section class="slide" id="observar" aria-roledescription="diapositiva" aria-label="Observabilidad con Loki y Grafana">
+<div class="fr">
+ <span class="tab">Observar</span>
+ <h2>La app envía cada evento como JSON a Loki con las etiquetas app y level; Loki no tiene web, Grafana sí</h2>
+ <div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)">
+  <div>
+   <h3>Cómo salen los logs</h3>
+   <ul>
+    <li>Consola en formato estructurado <code>logstash</code>.</li>
+    <li>Con el perfil <code>loki</code> (activo en Compose), loki4j los envía en lotes de 2 s a <code>http://loki:3100</code>.</li>
+    <li>Etiquetas: <code>app</code> y <code>level</code>; Loki añade <code>service_name</code>.</li>
+    <li>El mensaje va en JSON (<code>JsonLayout</code>).</li>
+   </ul>
+  </div>
+  <div>
+   <h3>Grafana</h3>
+   <p><code>http://localhost:3000/d/logs-by-level</code>, con <code>admin</code> / <code>admin</code>. Puede pedirte cambiar la contraseña la primera vez.</p>
+   <p>Dashboard «Logs by level»: eventos en el tiempo, totales del rango y el panel de logs, con filtro por nivel.</p>
+<pre>{app="claude-ai-spring-boot-plantilla"} |= "Migrating schema"
+sum by (level) (count_over_time(
+  {app="claude-ai-spring-boot-plantilla"}[1h]))</pre>
+  </div>
+  <div>
+   <h3>Loki directo</h3>
+   <p>Abrir <code>http://localhost:3100</code> da <b>404 page not found</b>: es normal, Loki solo expone una API.</p>
+<pre>curl -s localhost:3100/ready
+curl -s localhost:3100/loki/api/v1/labels
+curl -s localhost:3100/loki/api/v1/label/level/values</pre>
+   <p class="note">Justo tras arrancar, <code>/ready</code> responde «Ingester not ready: waiting for 15s»: espera y repite.</p>
+  </div>
+ </div>
+ <p class="src">Fuente: logback-spring.xml, application.yml, grafana/. Verificado: Loki recibió INFO y WARN y la consulta de Flyway devolvió la migración.</p>
+</div>
+</section>
+
+<!-- Administrar -->
+<section class="slide" id="administrar" aria-roledescription="diapositiva" aria-label="Operación y datos">
+<div class="fr">
+ <span class="tab">Administrar</span>
+ <h2>Nada persiste: H2, Keycloak, Loki y Grafana empiezan de cero en cada recreación</h2>
+ <div class="cols" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)">
+  <div>
+   <h3>Flyway recrea la tabla person en cada arranque</h3>
+<pre>docker logs claude-ai-spring-boot-plantilla_app_1 2&gt;&amp;1 \
+  | grep -i flyway | jq -r .message</pre>
+<pre><span class="c">Current version of schema "PUBLIC": &lt;&lt; Empty Schema &gt;&gt;</span>
+<span class="c">Migrating schema "PUBLIC" to version "1 - create person"</span>
+<span class="c">Successfully applied 1 migration to schema "PUBLIC", now at version v1</span></pre>
+   <p>Base <code>jdbc:h2:mem:persons</code>; Hibernate solo valida el esquema. Flyway avisa de que H2 2.5 es más nueva que la última que ha verificado (2.3): la migración se aplica igual.</p>
+  </div>
+  <div>
+   <h3>Operación</h3>
+<pre>docker compose ps
+docker compose logs -f app
+docker compose restart app       <span class="c"># borra las personas</span>
+docker compose up -d --force-recreate app
+docker compose down              <span class="c"># borra logs y dashboards</span></pre>
+   <ul>
+    <li><b>Keycloak</b>, en <code>start-dev</code>, guarda sus datos dentro del contenedor e importa el realm cuando no existe: al recrear el contenedor (o con <code>down</code>) vuelve al <code>persons-realm.json</code>, y los cambios hechos en la consola de administración se pierden si no los exportas.</li>
+    <li><b>Loki y Grafana</b> no tienen volúmenes: <code>down</code> borra logs y ajustes.</li>
+    <li>Con Podman, usa <code>--force-recreate</code> tras cambiar configuración: podman-compose no siempre recrea el contenedor.</li>
+   </ul>
+  </div>
+ </div>
+ <p class="src">Fuente: docker-compose.yml y application.yml. Salida de Flyway tomada del arranque real del contenedor.</p>
+</div>
+</section>
+
+<!-- Lecciones 1 -->
+<section class="slide" id="lecciones-entorno" aria-roledescription="diapositiva" aria-label="Lecciones aprendidas: entorno y Git">
+<div class="fr">
+ <span class="tab">Lecciones aprendidas · Entorno y Git</span>
+ <h2>Lo que falló al preparar el entorno, por qué, y cómo se resolvió</h2>
+ <table class="t stack">
+  <thead><tr><th>Síntoma</th><th>Causa</th><th>Solución</th></tr></thead>
+  <tbody>
+   <tr><td><code>unknown api version: 'skaffold/v4beta13'</code></td><td>Snap no oficial de Skaffold v0.25</td><td>Quitar el snap e instalar el binario oficial v2.26 verificando el checksum</td></tr>
+   <tr><td><code>/snap/bin/skaffold: No such file or directory</code></td><td>Bash recuerda la ruta del snap borrado</td><td><code>hash -r</code> o una terminal nueva</td></tr>
+   <tr><td><code>failed to connect to the docker API at unix:///var/run/docker.sock</code></td><td>Skaffold necesita la API Docker; con Podman no existe ese socket</td><td><code>export DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock</code> con <code>podman.socket</code> activo</td></tr>
+   <tr><td><code>make: *** No rule to make target 'env'</code></td><td>Instrucciones de la versión anterior; esta no tiene Makefile ni <code>.env</code></td><td>Seguir esta guía: credenciales de demostración fijas</td></tr>
+   <tr><td><code>'…' is already used by worktree at …</code></td><td>La rama está abierta en otro worktree</td><td><code>git worktree list</code>; liberar con <code>git switch --detach</code> en ese worktree</td></tr>
+   <tr><td><code>untracked working tree files would be overwritten by checkout</code></td><td>Trabajo sin commitear con los mismos nombres que la rama destino</td><td>Commitear o hacer stash antes; nunca borrar esos archivos para forzar el cambio</td></tr>
+   <tr><td>Puerto 8080, 8081, 3000 o 3100 ocupado</td><td>Otro stack de Compose, o este mismo ya levantado</td><td><code>docker ps</code>; usar el existente o <code>docker compose down</code></td></tr>
+  </tbody>
+ </table>
+ <p class="src">Recogido de los errores reales de esta sesión.</p>
+</div>
+</section>
+
+<!-- Lecciones 2 -->
+<section class="slide" id="lecciones-ejecucion" aria-roledescription="diapositiva" aria-label="Lecciones aprendidas: ejecución y pruebas">
+<div class="fr">
+ <span class="tab">Lecciones aprendidas · Ejecución y pruebas</span>
+ <h2>Lo que confunde al ejecutar y probar, y la comprobación que lo aclara</h2>
+ <table class="t stack">
+  <thead><tr><th>Síntoma</th><th>Causa</th><th>Solución</th></tr></thead>
+  <tbody>
+   <tr><td>El primer token falla o la API responde 401 nada más arrancar</td><td>Keycloak tarda alrededor de un minuto y no hay healthcheck</td><td>Esperar al <code>.well-known/openid-configuration</code> antes de pedir tokens</td></tr>
+   <tr><td>401 con un token que funcionaba hace un rato</td><td>Los tokens de Keycloak caducan a los 300 s</td><td>Pedir otro; la colección de Postman lo hace en cada ejecución</td></tr>
+   <tr><td><code>404 page not found</code> en <code>http://localhost:3100</code></td><td>Loki no tiene interfaz web</td><td><code>/ready</code>, la API de Loki o Grafana Explore</td></tr>
+   <tr><td>Las personas desaparecen tras un reinicio</td><td>H2 en memoria; Flyway recrea la tabla <code>person</code> vacía</td><td>Es lo esperado; se ve en los logs de Flyway</td></tr>
+   <tr><td><code>skaffold build</code> termina pero no levanta nada</td><td>Imagen en la caché de Skaffold: el hook se salta</td><td>Siempre <code>--cache-artifacts=false</code></td></tr>
+   <tr><td>Un cambio de configuración no se aplica</td><td>podman-compose no recrea, o una variable exportada en la shell pisa el valor</td><td><code>--force-recreate</code>; revisar <code>env | grep</code> antes de recrear</td></tr>
+   <tr><td>El panel de la app no encuentra un archivo de la ruta indicada</td><td>Solo abre archivos dentro de la carpeta de la sesión</td><td>Abrirlo desde la ruta completa del proyecto</td></tr>
+  </tbody>
+ </table>
+ <p class="src">Recogido de los errores y dudas de esta sesión, y del ensayo de esta guía.</p>
+</div>
+</section>
+
+</main>
+
+
+
+<nav class="nav" aria-label="Navegación de diapositivas">
+ <button id="prev" type="button" aria-label="Diapositiva anterior">←</button>
+ <span id="cnt" aria-live="polite">1 / 9</span>
+ <button id="next" type="button" aria-label="Diapositiva siguiente">→</button>
+ <button id="fs" type="button">Pantalla completa</button>
+</nav>
+
+<script>
+{
+ const deck = document.getElementById('deck');
+ const slides = [...deck.querySelectorAll('.slide')];
+ const cnt = document.getElementById('cnt');
+ const calm = matchMedia('(prefers-reduced-motion: reduce)');
+ let cur = 0;
+ const show = i => {
+  cur = i;
+  cnt.textContent = (i + 1) + ' / ' + slides.length + ' · ' + slides[i].getAttribute('aria-label');
+ };
+ const go = (i, instant) => {
+  i = Math.max(0, Math.min(slides.length - 1, i));
+  deck.scrollTo({left: slides[i].offsetLeft, behavior: instant || calm.matches ? 'auto' : 'smooth'});
+  show(i);
+ };
+ const seen = new IntersectionObserver(es => {
+  for (const e of es) if (e.isIntersecting) {
+   show(slides.indexOf(e.target));
+   try { history.replaceState(null, '', '#' + e.target.id); } catch (_) {}
+  }
+ }, {root: deck, threshold: 0.6});
+ slides.forEach(s => seen.observe(s));
+ const fromHash = instant => {
+  const i = slides.findIndex(s => '#' + s.id === location.hash);
+  if (i >= 0) go(i, instant);
+ };
+ addEventListener('hashchange', () => fromHash(false));
+ document.getElementById('prev').addEventListener('click', () => go(cur - 1));
+ document.getElementById('next').addEventListener('click', () => go(cur + 1));
+ document.getElementById('fs').addEventListener('click', () => {
+  const d = document;
+  try {
+   const p = d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen();
+   if (p && p.catch) p.catch(() => {});
+  } catch (_) {}
+ });
+ addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const k = e.key;
+  if (k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && !e.shiftKey)) { e.preventDefault(); go(cur + 1); }
+  else if (k === 'ArrowLeft' || k === 'PageUp' || (k === ' ' && e.shiftKey)) { e.preventDefault(); go(cur - 1); }
+  else if (k === 'Home') { e.preventDefault(); go(0); }
+  else if (k === 'End') { e.preventDefault(); go(slides.length - 1); }
+ });
+ const keep = new ResizeObserver(() => { deck.scrollLeft = slides[cur].offsetLeft; });
+ keep.observe(deck);
+ show(0);
+ fromHash(true);
+}
+</script>
+</body>
+</html>

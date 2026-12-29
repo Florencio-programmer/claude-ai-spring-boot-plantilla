@@ -1,3 +1,81 @@
+# Person REST API (v1.0.2)
+
+Run `make env` once to generate `.env` (client secrets and Grafana password) before starting the stack; the fixed demo secrets below no longer apply. After 10 requests rejected with 401, the API answers 429 to that IP for 60 seconds.
+
+Spring Boot 4.2 / Java 25 API secured as an OAuth2 resource server (JWT from Keycloak), with H2 in memory, logs in Loki and a Grafana dashboard. The plugin documentation follows [below](#spring-boot-plugin-for-claude-code-v121).
+
+## Run
+
+```bash
+skaffold build --cache-artifacts=false   # builds the image and starts the Compose stack
+# or without Skaffold
+docker compose up -d --build
+
+docker compose down                      # stop
+```
+
+Skaffold's own Docker Compose deployer is not implemented, so `skaffold.yaml` starts Compose from a post-build hook. `skaffold run` and `skaffold dev` are not used. Cached builds skip hooks, hence `--cache-artifacts=false`.
+
+| Service | URL |
+|---------|-----|
+| API | http://localhost:8080/api/v1/persons |
+| Keycloak | http://localhost:8081 |
+| Grafana (`admin` / `admin`, dashboard *Logs by level*) | http://localhost:3000/d/logs-by-level |
+| Loki | http://localhost:3100 |
+
+## Call the API
+
+Keycloak takes a few seconds to start.
+
+```bash
+TOKEN=$(curl -s http://localhost:8081/realms/persons/protocol/openid-connect/token \
+  -d grant_type=client_credentials -d client_id=persons-writer -d client_secret=persons-writer-secret \
+  | jq -r .access_token)
+
+curl -i http://localhost:8080/api/v1/persons -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"firstName":"Ada","lastName":"Lovelace","email":"ada@example.com"}'
+
+curl http://localhost:8080/api/v1/persons -H "Authorization: Bearer $TOKEN"
+```
+
+| Client (secret is `<client>-secret`) | Scopes | Allows |
+|--------|--------|--------|
+| `persons-reader` | `persons.read` | GET |
+| `persons-writer` | `persons.read`, `persons.write` | GET, POST, PUT, DELETE |
+
+| Method | Path | Notes |
+|--------|------|-------|
+| GET | `/api/v1/persons?page=0&size=20&sort=lastName` | paged |
+| GET | `/api/v1/persons/{id}` | |
+| POST | `/api/v1/persons` | `firstName`, `lastName`, `email` required; `phone`, `dateOfBirth` optional |
+| PUT | `/api/v1/persons/{id}` | also requires the current `version` (409 if stale) |
+| DELETE | `/api/v1/persons/{id}` | |
+
+Errors are Problem Details (RFC 9457). Only `/actuator/health/**` is public.
+
+## H2 console (local profile)
+
+The Compose stack runs with the `local` profile, which enables the H2 web console at http://localhost:8080/h2-console, outside the bearer-token chain (the console has its own login). Connect with:
+
+| Field | Value |
+|-------|-------|
+| JDBC URL | `jdbc:h2:mem:persons` |
+| User Name | `sa` |
+| Password | *(empty)* |
+
+The table is `PERSON`. Without the `local` profile the console does not exist. It runs arbitrary SQL, so never enable it outside your machine.
+
+## Test
+
+```bash
+mvn verify
+```
+
+The demo secrets, `admin` password, Keycloak `start-dev` mode and plain HTTP are for local use only. Data is kept in memory and lost on restart.
+
+---
+
 # Spring Boot Plugin for Claude Code (v1.2.1)
 
 A Claude Code plugin with production-ready skills and agents for building Spring Boot 4.x / Java 21+ applications. Install the plugin and start generating your app — the skills and agents guide Claude to follow best practices for REST APIs with Problem Details errors, JPA, Flyway database migrations, security, testing, cloud-native deployment, and Kubernetes.

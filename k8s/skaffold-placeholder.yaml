@@ -1,0 +1,5 @@
+# Skaffold dev exige algo que desplegar; la app corre en Docker Compose.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: skaffold-placeholder

@@ -1,0 +1,34 @@
+version: 2.1
+
+jobs:
+  verify:
+    docker:
+      - image: cimg/openjdk:25.0
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - maven-{{ checksum "pom.xml" }}
+      - run: mvn -B verify
+      - save_cache:
+          key: maven-{{ checksum "pom.xml" }}
+          paths:
+            - ~/.m2
+      - store_test_results:
+          path: target/surefire-reports
+  image:
+    docker:
+      - image: cimg/base:current
+    steps:
+      - checkout
+      - setup_remote_docker
+      - run: make env
+      - run: docker compose config --quiet
+      - run: docker compose build app
+
+workflows:
+  build:
+    jobs:
+      - verify
+      - image:
+          requires: [verify]

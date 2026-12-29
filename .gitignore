@@ -40,3 +40,7 @@ build/
 
 ### Claude Code ###
 .claude/
+
+### Secrets ###
+.env
+.env.bak

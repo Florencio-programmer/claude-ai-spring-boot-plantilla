@@ -1,0 +1,18 @@
+# Skaffold's own Compose deployer (deploy.docker.useCompose) is not implemented,
+# so a post-build hook starts the Compose stack with the image Skaffold just built.
+# Run with: skaffold build --cache-artifacts=false   (cached builds skip hooks)
+apiVersion: skaffold/v4beta13
+kind: Config
+metadata:
+  name: claude-ai-spring-boot-plantilla
+build:
+  local:
+    push: false
+    useDockerCLI: true
+  artifacts:
+    - image: claude-ai-spring-boot-plantilla
+      docker:
+        dockerfile: Dockerfile
+      hooks:
+        after:
+          - command: ["sh", "-c", "APP_IMAGE=$SKAFFOLD_IMAGE docker compose up -d --no-build"]

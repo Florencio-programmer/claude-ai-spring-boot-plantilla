@@ -1,0 +1,62 @@
+spring:
+  application:
+    name: claude-ai-spring-boot-plantilla
+  datasource:
+    url: jdbc:h2:mem:persons;DB_CLOSE_DELAY=-1
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+  threads:
+    virtual:
+      enabled: true
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${ISSUER_URI:http://localhost:8081/realms/persons}
+          audiences: persons-api
+
+server:
+  shutdown: graceful
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+
+logging:
+  structured:
+    format:
+      console: logstash
+  level:
+    # Hibernate would log the offending values (e.g. an email) on constraint violations
+    org.hibernate.orm.jdbc.error: "off"
+
+app:
+  security:
+    max-failed-attempts: 10
+
+---
+# Local only: H2 web console at /h2-console. It runs arbitrary SQL, so never enable it outside your machine.
+spring:
+  config:
+    activate:
+      on-profile: local
+  h2:
+    console:
+      enabled: true
+      settings:
+        # In Docker the browser's requests reach the app from the compose network, not from localhost
+        web-allow-others: true

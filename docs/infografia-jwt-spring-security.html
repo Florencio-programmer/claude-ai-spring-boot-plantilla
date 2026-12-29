@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JWT con Spring Security</title>
+<meta name="claude:search" content="Presentación apaisada de diez diapositivas que explica cómo se crean, validan, renuevan y administran los JSON Web Tokens con Spring Security. Incluye diagramas de la cadena de filtros, del login, de la renovación con refresh token y de la revocación, con fragmentos de código Java. Se recorre con flechas o botones, como un deck o una infografía técnica.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#eef3f5);--mut:light-dark(#4b5a61,#a7b6bd);--red:light-dark(#e3120b,#ff5b4f);--sl:light-dark(#2e6f8e,#7cc3e3);--pn:light-dark(#e3ecf0,#18272f);--rl:light-dark(#c8d5db,#2c3d46);--gr:light-dark(#d5dfe4,#0a1115)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--gr);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.deck{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
+.deck::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;height:100%;scroll-snap-align:start;display:grid;place-items:center;padding:16px}
+.fr{width:min(100%,calc((100dvh - 88px) * 16 / 9));aspect-ratio:16/9;container-type:inline-size;background:var(--bg);overflow:auto;padding:2.8cqi 3.4cqi 1.8cqi;display:flex;flex-direction:column;gap:1.3cqi;font-size:max(13px,1.1cqi);line-height:1.42}
+.tab{align-self:flex-start;background:var(--red);color:#fff;font-weight:600;font-size:max(13px,1cqi);padding:.3em .8em}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:max(30px,3.9cqi)}
+h2{font-size:max(24px,2.45cqi)}
+h3{font-size:1.12em;margin:0 0 .45em;font-weight:700}
+p{margin:0 0 .6em}
+ul{margin:0;padding-left:1.1em}li{margin-bottom:.4em}
+a{color:var(--sl)}
+.cols{display:grid;gap:2.2cqi;flex:1;align-items:start}
+.cols>*+*{border-left:1px solid var(--rl);padding-left:2.2cqi}
+.src{margin-top:auto;font-size:max(13px,.88cqi);color:var(--mut);border-top:1px solid var(--rl);padding-top:.7cqi}
+pre{background:var(--pn);padding:1cqi 1.2cqi;margin:0 0 .8em;font:max(13px,.92cqi)/1.45 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto}
+pre,code,svg .m{font-variant-ligatures:none}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.92em;overflow-wrap:anywhere}
+.c{color:var(--mut)}
+.r{color:var(--red)}.s{color:var(--sl)}.mu{color:var(--mut)}
+.lead{font-size:1.25em;line-height:1.38}
+.note{font-size:.92em;color:var(--mut)}
+.big{font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:2.4em;line-height:1;color:var(--red)}
+figure{margin:0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-size:.9em;color:var(--mut);margin-top:.4em}
+svg text{fill:currentColor}
+svg .bx{fill:var(--bg);stroke:var(--ink);stroke-width:1.2}
+svg .pn{fill:var(--pn)}
+svg .ac{fill:var(--bg);stroke:var(--red);stroke-width:2.4}
+svg .ln{stroke:currentColor;stroke-width:1.3;fill:none}
+svg .lr{stroke:var(--red);stroke-width:1.6;fill:none}
+svg .ds{stroke-dasharray:5 4}
+svg .tm{fill:var(--mut)}svg .tr{fill:var(--red)}svg .ts{fill:var(--sl)}svg .tw{fill:#fff}
+svg .b{font-weight:600}
+svg .h text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.w72 svg{width:66%;margin-inline:auto}.w85 svg{width:85%;margin-inline:auto}
+svg .m{font-family:"JetBrains Mono",ui-monospace,monospace}
+svg .fs{fill:var(--sl)}svg .fr2{fill:var(--red)}
+.t{width:100%;border-collapse:collapse}
+.t th{text-align:left;font-weight:700;border-bottom:2px solid var(--ink);padding:.35em .8em .35em 0;vertical-align:bottom}
+.t td{border-bottom:1px solid var(--rl);padding:.45em .8em .45em 0;vertical-align:top}
+.cover{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:3cqi;align-items:center;flex:1}
+.line{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:3px solid var(--red);margin-top:.6cqi}
+.line a{position:relative;padding:1.3cqi 1.2cqi 0 0;color:inherit;text-decoration:none;display:block}
+.line a::before{content:"";position:absolute;top:-10.5px;left:0;width:12px;height:12px;border-radius:50%;background:var(--bg);border:3px solid var(--red)}
+.line b{display:block;font-size:1.08em}
+.line span{color:var(--mut);font-size:.92em}
+.line a:hover b{color:var(--red)}
+.risk{counter-reset:k;list-style:none;padding:0}
+.risk li{border-bottom:1px solid var(--rl);padding:.25em 0 .55em;margin:0}
+.risk b{display:block}
+.chk{list-style:none;padding:0}
+.chk li{padding-left:1.5em;position:relative}
+.chk li::before{content:"";position:absolute;left:0;top:.38em;width:.75em;height:.42em;border-left:3px solid var(--sl);border-bottom:3px solid var(--sl);transform:rotate(-45deg)}
+.nav{height:56px;flex:none;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 16px;background:var(--bg);border-top:1px solid var(--rl)}
+.nav button{min-width:44px;height:44px;border:1px solid var(--rl);background:var(--bg);color:var(--ink);font:600 15px Inter,system-ui,sans-serif;padding:0 14px;cursor:pointer}
+.nav button:hover{border-color:var(--ink)}
+#cnt{min-width:16ch;text-align:center;font-variant-numeric:tabular-nums;font-size:15px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--sl);outline-offset:2px}
+@media (max-width:820px){
+ .w72 svg,.w85 svg{width:100%}
+ .slide{place-items:start;overflow-y:auto;padding:0}
+ .fr{width:100%;aspect-ratio:auto;min-height:100%;overflow:visible;padding:20px 16px 24px;font-size:15px;gap:14px}
+ h1{font-size:32px}h2{font-size:25px}
+ .cols,.cover{grid-template-columns:minmax(0,1fr)!important}
+ .cols>*+*{border-left:0;padding-left:0;border-top:1px solid var(--rl);padding-top:14px}
+ .dia{overflow-x:auto}.dia svg{min-width:700px}
+ pre{font-size:13px;padding:10px 12px}
+ .line{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}
+ .line a{padding:14px 12px 0 0}
+ .src,.tab{font-size:13px}
+ #fs{display:none}
+}
+@media (max-width:600px){.t{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rl)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){.deck{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--red)"/></marker>
+</defs></svg>
+
+<main class="deck" id="deck" tabindex="-1">
+
+<!-- Portada -->
+<section class="slide" id="portada" aria-roledescription="diapositiva" aria-label="Portada">
+<div class="fr">
+ <span class="tab">Exposición técnica · Spring Security</span>
+ <div class="cover">
+  <div>
+   <h1>JWT con Spring Security: crear, validar, renovar y administrar tokens</h1>
+   <p class="lead" style="margin-top:1.1em">Cómo una API REST sin sesión emite un token al hacer login, lo comprueba en cada petición, lo renueva con un refresh token y decide qué pasa con él al cerrar sesión, desactivar un usuario o cambiar la clave.</p>
+   <p class="note">Basado en la plantilla <b>claude-ai-spring-boot</b>, rama <code>feature/person-api-jwt-spring-security-loki</code>: <code>skills/spring-boot/references/security.md</code> (SecurityConfig, JwtAuthenticationFilter, JwtService, AuthenticationService y OAuth2 Resource Server).</p>
+  </div>
+  <figure>
+   <svg viewBox="0 0 600 400" role="img" aria-label="Un token JWT real dividido en sus tres partes: cabecera, carga útil y firma">
+    <rect width="600" height="400" rx="14" class="pn"/>
+    <text x="32" y="46" font-size="16" class="b">Token de acceso</text>
+    <text x="568" y="46" font-size="13" text-anchor="end" class="tm">HS256 · caduca en 15 min</text>
+    <text x="32" y="98" font-size="17" class="m"><tspan class="ts b">eyJhbGciOiJIUzI1NiJ9</tspan><tspan class="tm">.</tspan></text>
+    <text x="32" y="150" font-size="17" class="m">eyJyb2xlcyI6WyJST0xFX1VTRVIiXSwic3Vi</text>
+    <text x="32" y="180" font-size="17" class="m">IjoiYW5hQGV4YW1wbGUuY29tIiwiaWF0Ijox</text>
+    <text x="32" y="210" font-size="17" class="m">NzY3MDAwMDAwLCJleHAiOjE3NjcwMDA5MDB9<tspan class="tm">.</tspan></text>
+    <text x="32" y="262" font-size="17" class="m tr b">mpe1FCMtVnlesaqQxY_P5BVR7UTR1lFkiunSLqGXVyg</text>
+    <path d="M492 82V104" style="stroke:var(--sl)" stroke-width="3"/>
+    <text x="504" y="92" font-size="14" class="b ts">Cabecera</text>
+    <text x="504" y="108" font-size="12" class="tm">algoritmo</text>
+    <path d="M492 134V216" stroke="currentColor" stroke-width="3"/>
+    <text x="504" y="166" font-size="14" class="b">Carga útil</text>
+    <text x="504" y="183" font-size="12" class="tm">sub · roles</text>
+    <text x="504" y="199" font-size="12" class="tm">iat · exp</text>
+    <path d="M492 246V268" style="stroke:var(--red)" stroke-width="3"/>
+    <text x="504" y="256" font-size="14" class="b tr">Firma</text>
+    <text x="504" y="272" font-size="12" class="tm">HMAC-SHA256</text>
+    <line x1="32" y1="300" x2="568" y2="300" style="stroke:var(--rl)"/>
+    <text x="32" y="330" font-size="13" class="m">firma = HMAC-SHA256(cabecera + "." + carga, secreto)</text>
+    <text x="32" y="358" font-size="13" class="tm">Las dos primeras partes son Base64URL: cualquiera puede leerlas.</text>
+    <text x="32" y="382" font-size="13" class="tm">Token real, firmado con una clave de demostración.</text>
+   </svg>
+  </figure>
+ </div>
+ <nav class="line" aria-label="Recorrido de la exposición">
+  <a href="#creacion"><b>Creación</b><span>login y register emiten access y refresh</span></a>
+  <a href="#validacion"><b>Validación</b><span>el filtro comprueba firma, caducidad y usuario</span></a>
+  <a href="#renovacion"><b>Renovación</b><span>/api/auth/refresh entrega un access nuevo</span></a>
+  <a href="#administracion"><b>Administración</b><span>logout, revocación y rotación de claves</span></a>
+ </nav>
+</div>
+</section>
+
+<!-- Anatomía -->
+<section class="slide" id="anatomia" aria-roledescription="diapositiva" aria-label="Anatomía de un JWT">
+<div class="fr">
+ <span class="tab">Anatomía</span>
+ <h2>Un JWT son tres partes Base64URL separadas por puntos: la firma impide alterarlo, pero no oculta nada</h2>
+ <div class="cols" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+  <div>
+   <h3 class="s">Cabecera</h3>
+<pre>{ "alg": "HS256" }</pre>
+   <p>Indica cómo se firmó. jjwt la escribe sola en <code>signWith(key)</code> y elige HS256, HS384 o HS512 según la longitud de la clave.</p>
+   <p class="note">La API nunca debe aceptar el algoritmo que diga el token sin más: el parser de la plantilla solo verifica con su propia clave HMAC (<code>verifyWith</code>).</p>
+  </div>
+  <div>
+   <h3>Carga útil (claims)</h3>
+<pre>{
+  "roles": ["ROLE_USER"], <span class="c">← claims()</span>
+  "sub": "ana@example.com", <span class="c">← subject()</span>
+  "iat": 1767000000, <span class="c">← issuedAt()</span>
+  "exp": 1767000900  <span class="c">← expiration()</span>
+}</pre>
+   <p><code>sub</code> es el email del usuario; <code>iat</code> y <code>exp</code> son segundos Unix. El refresh token lleva la misma estructura <b>sin</b> <code>roles</code> y con un <code>exp</code> mucho más lejano.</p>
+   <p class="r"><b>Base64URL no es cifrado:</b> nada de contraseñas ni datos personales que no deban viajar a la vista.</p>
+  </div>
+  <div>
+   <h3 class="r">Firma</h3>
+<pre>HMACSHA256(
+  base64url(cabecera) + "." +
+  base64url(carga),
+  clave)</pre>
+   <p>La clave sale de <code>jwt.secret</code>:</p>
+<pre>Keys.hmacShaKeyFor(
+  Decoders.BASE64.decode(secret))</pre>
+   <p>Debe tener al menos 256 bits para HS256; con menos, jjwt lanza <code>WeakKeyException</code>. Quien tenga esta clave puede <b>emitir</b> tokens válidos, no solo comprobarlos.</p>
+  </div>
+ </div>
+ <div class="cols" style="grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);flex:none">
+  <div>
+   <h3>Cómo se verifica</h3>
+<pre>Jwts.parser()
+    .verifyWith(getSignInKey())   <span class="c">// la misma clave HMAC</span>
+    .build()
+    .parseSignedClaims(token)     <span class="c">// firma y exp</span>
+    .getPayload();</pre>
+  </div>
+  <div>
+   <p>El parser recalcula la firma sobre cabecera y carga y la compara con la recibida; después comprueba <code>exp</code>. Cualquier fallo lanza una subclase de <code>JwtException</code>:</p>
+   <ul>
+    <li><code>SignatureException</code>: alguien cambió un solo carácter.</li>
+    <li><code>ExpiredJwtException</code>: el <code>exp</code> ya pasó.</li>
+    <li><code>MalformedJwtException</code>: no tiene forma de JWT.</li>
+   </ul>
+  </div>
+ </div>
+ <p class="src">Ejemplo: iat = 29/12/2025 09:20 UTC, exp = iat + 900 s. Plantilla: security.md › JWT Service (<code>buildToken</code>, <code>getSignInKey</code>, <code>extractAllClaims</code>).</p>
+</div>
+</section>
+
+<!-- Arquitectura -->
+<section class="slide" id="arquitectura" aria-roledescription="diapositiva" aria-label="Piezas del sistema">
+<div class="fr">
+ <span class="tab">Piezas</span>
+ <h2>La cadena de filtros decide si la petición pasa; JwtService y la base de datos dicen quién la hace</h2>
+ <div class="cols" style="grid-template-columns:minmax(0,2.15fr) minmax(0,1fr)">
+  <figure class="dia">
+   <svg viewBox="-2 0 964 400" role="img" aria-label="Cliente, cadena de filtros de Spring Security, controladores y servicios, con las llamadas entre ellos">
+    <rect x="0" y="48" width="80" height="64" class="bx" rx="6"/>
+    <text x="40" y="78" font-size="13" text-anchor="middle" class="b">Cliente</text>
+    <text x="40" y="96" font-size="11" text-anchor="middle" class="tm">Bearer</text>
+    <line x1="80" y1="80" x2="98" y2="80" class="ln" marker-end="url(#ar)"/>
+    <rect x="100" y="8" width="660" height="120" rx="10" fill="none" style="stroke:var(--rl)" stroke-width="1.5"/>
+    <text x="112" y="29" font-size="12" class="b tm">SecurityFilterChain · STATELESS · se recorre en cada petición</text>
+    <g font-size="12" text-anchor="middle">
+     <rect x="109" y="42" width="122" height="74" class="bx" rx="5"/>
+     <text x="170" y="72" class="b">CorsFilter</text><text x="170" y="102" font-size="11" class="tm">orígenes permitidos</text>
+     <rect x="239" y="42" width="122" height="74" class="bx" rx="5"/>
+     <text x="300" y="72" class="b">CsrfFilter</text><text x="300" y="102" font-size="11" class="tm">ignora /api/auth/**</text>
+     <rect x="369" y="42" width="122" height="74" class="ac" rx="5"/>
+     <text x="430" y="66" class="b">JwtAuthentication</text><text x="430" y="81" class="b">Filter</text><text x="430" y="104" font-size="11" class="tr">Bearer → contexto</text>
+     <rect x="499" y="42" width="122" height="74" class="bx" rx="5"/>
+     <text x="560" y="66" class="b">Exception</text><text x="560" y="81" class="b">TranslationFilter</text><text x="560" y="104" font-size="11" class="tm">401 · 403</text>
+     <rect x="629" y="42" width="122" height="74" class="bx" rx="5"/>
+     <text x="690" y="66" class="b">Authorization</text><text x="690" y="81" class="b">Filter</text><text x="690" y="104" font-size="11" class="tm">reglas por ruta</text>
+    </g>
+    <rect x="780" y="16" width="180" height="50" class="bx" rx="5"/>
+    <text x="870" y="37" font-size="12" text-anchor="middle" class="b">Controladores de negocio</text>
+    <text x="870" y="54" font-size="11" text-anchor="middle" class="tm">authenticated · @PreAuthorize</text>
+    <rect x="780" y="76" width="180" height="50" class="bx" rx="5"/>
+    <text x="870" y="97" font-size="12" text-anchor="middle" class="b">AuthenticationController</text>
+    <text x="870" y="114" font-size="11" text-anchor="middle" class="tm">/api/auth/** · permitAll</text>
+    <line x1="751" y1="70" x2="778" y2="44" class="ln" marker-end="url(#ar)"/>
+    <line x1="751" y1="90" x2="778" y2="100" class="ln" marker-end="url(#ar)"/>
+    <rect x="400" y="200" width="160" height="56" class="bx" rx="5"/>
+    <text x="480" y="224" font-size="12" text-anchor="middle" class="b">JwtService</text>
+    <text x="480" y="242" font-size="11" text-anchor="middle" class="tm">jjwt · firma y lee claims</text>
+    <rect x="620" y="200" width="180" height="56" class="bx" rx="5"/>
+    <text x="710" y="224" font-size="12" text-anchor="middle" class="b">AuthenticationService</text>
+    <text x="710" y="242" font-size="11" text-anchor="middle" class="tm">register · login · refresh</text>
+    <rect x="0" y="330" width="130" height="56" class="bx" rx="5"/>
+    <text x="65" y="354" font-size="12" text-anchor="middle" class="b">UserRepository</text>
+    <text x="65" y="372" font-size="11" text-anchor="middle" class="tm">usuarios y roles</text>
+    <rect x="190" y="330" width="190" height="56" class="bx" rx="5"/>
+    <text x="285" y="354" font-size="12" text-anchor="middle" class="b">CustomUserDetailsService</text>
+    <text x="285" y="372" font-size="11" text-anchor="middle" class="tm">UserDetails + ROLE_*</text>
+    <rect x="560" y="330" width="240" height="56" class="bx" rx="5"/>
+    <text x="680" y="354" font-size="12" text-anchor="middle" class="b">AuthenticationManager</text>
+    <text x="680" y="372" font-size="11" text-anchor="middle" class="tm">DaoAuthenticationProvider · BCrypt(12)</text>
+    <line x1="455" y1="116" x2="472" y2="198" class="lr" marker-end="url(#arr)"/>
+    <text x="474" y="162" font-size="11" class="tr">verifica firma y exp</text>
+    <line x1="395" y1="116" x2="300" y2="328" class="lr" marker-end="url(#arr)"/>
+    <text x="336" y="214" font-size="11" text-anchor="end" class="tr">carga el usuario</text>
+    <line x1="870" y1="126" x2="742" y2="198" class="ln" marker-end="url(#ar)"/>
+    <text x="814" y="172" font-size="11">delega</text>
+    <line x1="620" y1="228" x2="562" y2="228" class="ln" marker-end="url(#ar)"/>
+    <text x="591" y="220" font-size="11" text-anchor="middle">genera</text>
+    <line x1="700" y1="256" x2="686" y2="328" class="ln" marker-end="url(#ar)"/>
+    <text x="700" y="298" font-size="11">authenticate</text>
+    <line x1="560" y1="358" x2="382" y2="358" class="ln" marker-end="url(#ar)"/>
+    <text x="470" y="350" font-size="11" text-anchor="middle">carga y compara la contraseña</text>
+    <line x1="190" y1="358" x2="132" y2="358" class="ln" marker-end="url(#ar)"/>
+    <text x="161" y="350" font-size="11" text-anchor="middle">consulta</text>
+   </svg>
+   <figcaption>En rojo, el camino de cada petición con token. En negro, el camino del login y la renovación.</figcaption>
+  </figure>
+  <div>
+   <h3>Configuración clave</h3>
+   <ul>
+    <li><code>sessionCreationPolicy(STATELESS)</code>: no hay HttpSession; cada petición trae su token.</li>
+    <li><code>addFilterBefore(…)</code> coloca el filtro JWT antes de <code>UsernamePasswordAuthenticationFilter</code>, así el usuario ya está en el contexto cuando se aplican las reglas.</li>
+    <li>Reglas: <code>/api/auth/**</code> y <code>/actuator/health</code> públicas; <code>/api/admin/**</code> solo ADMIN; <code>/api/users/**</code> USER o ADMIN; el resto, autenticado.</li>
+    <li><code>authenticationEntryPoint</code> responde 401 y <code>accessDeniedHandler</code> 403.</li>
+    <li><code>@EnableMethodSecurity</code> activa <code>@PreAuthorize</code>, <code>@PostAuthorize</code> y <code>@Secured</code>.</li>
+    <li class="mu">CSRF sigue activo (cookie) salvo en <code>/api/auth/**</code>. En una API que solo usa Bearer suele desactivarse.</li>
+   </ul>
+  </div>
+ </div>
+ <p class="src">Plantilla: security.md › Security Configuration, JWT Authentication Filter, UserDetailsService Implementation.</p>
+</div>
+</section>
+
+<!-- Creación -->
+<section class="slide" id="creacion" aria-roledescription="diapositiva" aria-label="Creación del token">
+<div class="fr">
+ <span class="tab">Creación</span>
+ <h2>El login verifica la contraseña una sola vez y devuelve dos tokens: uno corto para usar y otro largo para renovar</h2>
+ <div class="cols" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)">
+  <figure class="dia">
+   <svg viewBox="-2 0 904 470" role="img" aria-label="Diagrama de secuencia del login: el cliente envía credenciales, el AuthenticationManager las valida con BCrypt y JwtService genera access y refresh token">
+    <g font-size="13" text-anchor="middle">
+     <rect x="0" y="0" width="120" height="46" class="bx" rx="5"/><text x="60" y="28" class="b">Cliente</text>
+     <rect x="140" y="0" width="140" height="46" class="bx" rx="5"/><text x="210" y="20" class="b">Authentication</text><text x="210" y="36" class="b">Controller</text>
+     <rect x="290" y="0" width="140" height="46" class="bx" rx="5"/><text x="360" y="20" class="b">Authentication</text><text x="360" y="36" class="b">Service</text>
+     <rect x="440" y="0" width="140" height="46" class="bx" rx="5"/><text x="510" y="20" class="b">Authentication</text><text x="510" y="36" class="b">Manager</text>
+     <rect x="590" y="0" width="140" height="46" class="bx" rx="5"/><text x="660" y="20" class="b">CustomUserDetails</text><text x="660" y="36" class="b">Service</text>
+     <rect x="740" y="0" width="140" height="46" class="ac" rx="5"/><text x="810" y="28" class="b">JwtService</text>
+    </g>
+    <g class="ln ds" stroke-width="1"><line x1="60" y1="46" x2="60" y2="462"/><line x1="210" y1="46" x2="210" y2="462"/><line x1="360" y1="46" x2="360" y2="462"/><line x1="510" y1="46" x2="510" y2="462"/><line x1="660" y1="46" x2="660" y2="462"/><line x1="810" y1="46" x2="810" y2="462"/></g>
+    <g font-size="13" text-anchor="middle" class="h">
+     <line x1="60" y1="86" x2="208" y2="86" class="ln" marker-end="url(#ar)"/><text x="135" y="79" class="m" font-size="12">POST /api/auth/login</text>
+     <line x1="210" y1="126" x2="358" y2="126" class="ln" marker-end="url(#ar)"/><text x="285" y="119">login(request)</text>
+     <line x1="360" y1="166" x2="508" y2="166" class="ln" marker-end="url(#ar)"/><text x="435" y="159">authenticate(…)</text>
+     <line x1="510" y1="206" x2="658" y2="206" class="ln" marker-end="url(#ar)"/><text x="585" y="199">loadUserByUsername</text>
+     <line x1="660" y1="246" x2="512" y2="246" class="ln ds" marker-end="url(#ar)"/><text x="585" y="239">UserDetails + roles</text>
+     <rect x="520" y="258" width="124" height="30" class="pn" rx="4"/><text x="582" y="278">BCrypt.matches()</text>
+     <line x1="510" y1="314" x2="362" y2="314" class="ln ds" marker-end="url(#ar)"/><text x="435" y="307">Authentication ✓</text>
+     <text x="435" y="334" font-size="12" class="tr">si falla → 401</text>
+     <line x1="360" y1="364" x2="808" y2="364" class="lr" marker-end="url(#arr)"/><text x="585" y="357" class="tr b">generateToken · roles · 15 min</text>
+     <line x1="360" y1="404" x2="808" y2="404" class="lr" marker-end="url(#arr)"/><text x="585" y="397" class="tr b">generateRefreshToken · 7 días</text>
+     <line x1="360" y1="446" x2="62" y2="446" class="ln ds" marker-end="url(#ar)"/><text x="210" y="439" class="m" font-size="12">200 {accessToken, refreshToken}</text>
+    </g>
+   </svg>
+   <figcaption>Register sigue el mismo camino: guarda el usuario con la contraseña cifrada en BCrypt y el rol USER, y responde 201 con los dos tokens.</figcaption>
+  </figure>
+  <div>
+   <h3>JwtService.buildToken</h3>
+<pre>long now = System.currentTimeMillis();
+return Jwts.builder()
+    .claims(extraClaims)    <span class="c">// roles</span>
+    .subject(userDetails.getUsername())
+    .issuedAt(new Date(now))
+    .expiration(new Date(now + expiration))
+    .signWith(getSignInKey())
+    .compact();</pre>
+   <ul>
+    <li><code>generateToken</code> usa <code>jwt.expiration</code> y añade el claim <code>roles</code>.</li>
+    <li><code>generateRefreshToken</code> usa <code>jwt.refresh-expiration</code> y no lleva roles.</li>
+    <li>Las credenciales solo se comprueban aquí. A partir de ahora, el token sustituye a la contraseña.</li>
+   </ul>
+   <p class="note">TTL de 15 min y 7 días: valores de ejemplo. Código de buildToken resumido.</p>
+  </div>
+ </div>
+ <p class="src">Plantilla: security.md › Authentication Controller, Authentication Service (<code>login</code>, <code>register</code>), JWT Service.</p>
+</div>
+</section>
+
+<!-- Validación -->
+<section class="slide" id="validacion" aria-roledescription="diapositiva" aria-label="Validación en cada petición">
+<div class="fr">
+ <span class="tab">Validación</span>
+ <h2>En cada petición, JwtAuthenticationFilter convierte el Bearer en un usuario autenticado o deja que la API responda 401</h2>
+ <figure class="dia w72">
+  <svg viewBox="-2 0 964 290" role="img" aria-label="Diagrama de flujo del filtro JWT: comprobación del Bearer, verificación de firma y caducidad, carga del usuario, isTokenValid y autorización, con las salidas 401 y 403">
+   <g font-size="12" text-anchor="middle">
+    <rect x="0" y="62" width="110" height="60" class="bx" rx="5"/><text x="55" y="88" class="b">Petición</text><text x="55" y="105" font-size="11" class="tm">ruta protegida</text>
+    <line x1="110" y1="92" x2="128" y2="92" class="ln" marker-end="url(#ar)"/>
+    <path d="M190 48L250 92L190 136L130 92Z" class="bx"/><text x="190" y="88" font-size="11" class="b">Authorization:</text><text x="190" y="103" font-size="11" class="b">Bearer …?</text>
+    <line x1="250" y1="92" x2="268" y2="92" class="ln" marker-end="url(#ar)"/><text x="259" y="82" font-size="11">sí</text>
+    <rect x="270" y="62" width="140" height="60" class="ac" rx="5"/><text x="340" y="86" class="b">parseSignedClaims</text><text x="340" y="104" font-size="11" class="tr">firma + exp</text>
+    <line x1="410" y1="92" x2="428" y2="92" class="ln" marker-end="url(#ar)"/>
+    <rect x="430" y="62" width="140" height="60" class="bx" rx="5"/><text x="500" y="86" class="b">loadUserByUsername</text><text x="500" y="104" font-size="11" class="tm">sub · 1 consulta a BD</text>
+    <line x1="570" y1="92" x2="586" y2="92" class="ln" marker-end="url(#ar)"/>
+    <path d="M650 48L712 92L650 136L588 92Z" class="bx"/><text x="650" y="88" font-size="11" class="b">isTokenValid</text><text x="650" y="103" font-size="11" class="tm">sub y exp</text>
+    <line x1="712" y1="92" x2="728" y2="92" class="ln" marker-end="url(#ar)"/><text x="720" y="82" font-size="11">sí</text>
+    <rect x="730" y="62" width="120" height="60" class="bx" rx="5"/><text x="790" y="86" class="b">SecurityContext</text><text x="790" y="104" font-size="11" class="tm">← Authentication</text>
+    <line x1="850" y1="92" x2="858" y2="92" class="ln" marker-end="url(#ar)"/>
+    <rect x="860" y="62" width="100" height="60" class="bx" rx="5"/><text x="910" y="86" class="b">Authorization</text><text x="910" y="104" font-size="11" class="tm">@PreAuthorize</text>
+    <line x1="910" y1="62" x2="910" y2="22" class="ln" marker-end="url(#ar)"/><text x="900" y="18" text-anchor="end" font-size="12" class="b">permitido → controlador (200)</text>
+    <line x1="190" y1="136" x2="190" y2="218" class="lr" marker-end="url(#arr)"/><text x="198" y="182" text-anchor="start" font-size="11" class="tr">no</text>
+    <line x1="340" y1="122" x2="340" y2="218" class="lr" marker-end="url(#arr)"/><text x="348" y="176" text-anchor="start" font-size="11" class="tr">JwtException</text>
+    <line x1="650" y1="136" x2="650" y2="218" class="lr" marker-end="url(#arr)"/><text x="658" y="182" text-anchor="start" font-size="11" class="tr">no</text>
+    <rect x="130" y="220" width="580" height="48" rx="5" class="ac"/><text x="420" y="249" class="b">Sigue la cadena sin Authentication → el entry point responde 401</text>
+    <line x1="910" y1="122" x2="910" y2="218" class="lr" marker-end="url(#arr)"/><text x="902" y="176" text-anchor="end" font-size="11" class="tr">rol insuficiente</text>
+    <rect x="860" y="220" width="100" height="48" rx="5" class="ac"/><text x="910" y="249" class="b">403</text>
+   </g>
+  </svg>
+ </figure>
+ <div class="cols" style="grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1fr)">
+<pre>String jwt = authHeader.substring(7);
+String username = jwtService.extractUsername(jwt);
+if (username != null &amp;&amp; SecurityContextHolder
+        .getContext().getAuthentication() == null) {
+  UserDetails user =
+      userDetailsService.loadUserByUsername(username);
+  if (jwtService.isTokenValid(jwt, user)) {
+    var auth = new UsernamePasswordAuthenticationToken(
+        user, null, user.getAuthorities());
+    SecurityContextHolder.getContext()
+        .setAuthentication(auth);
+  }
+}</pre>
+  <div>
+   <h3>Los permisos vienen de la BD, no del token</h3>
+   <p>Las authorities salen de <code>UserDetails</code>, recargado en cada petición. El claim <code>roles</code> no se usa aquí: un cambio de rol se aplica en la siguiente petición, a cambio de una consulta por llamada.</p>
+  </div>
+  <div>
+   <h3>Doble comprobación de caducidad</h3>
+   <p><code>parseSignedClaims</code> ya rechaza un token caducado (<code>ExpiredJwtException</code>), así que <code>isTokenExpired</code> es una segunda red. El filtro captura <code>JwtException</code>, lo registra y nunca corta la cadena: la respuesta la decide Spring Security.</p>
+  </div>
+ </div>
+ <p class="src">Plantilla: security.md › JWT Authentication Filter (<code>doFilterInternal</code>), JWT Service (<code>isTokenValid</code>).</p>
+</div>
+</section>
+
+<!-- Renovación -->
+<section class="slide" id="renovacion" aria-roledescription="diapositiva" aria-label="Renovación con refresh token">
+<div class="fr">
+ <span class="tab">Renovación</span>
+ <h2>Cuando el access caduca, el refresh token consigue otro sin pedir la contraseña, hasta que el propio refresh caduca</h2>
+ <figure class="dia w85">
+  <svg viewBox="0 0 960 196" role="img" aria-label="Línea de tiempo: varios access tokens de 15 minutos encadenados dentro de un refresh token de 7 días">
+   <text x="920" y="26" font-size="12" text-anchor="end" class="b tr">caduca el refresh → login de nuevo</text>
+   <path d="M920 32V60" class="lr" stroke-width="1.4"/>
+   <text x="166" y="38" font-size="11" text-anchor="middle" class="tr">401 → /refresh</text>
+   <path d="M166 44V58" class="lr" marker-end="url(#arr)"/>
+   <rect x="40" y="62" width="120" height="26" rx="3" class="fr2"/><text x="100" y="80" font-size="12" text-anchor="middle" class="tw b">access · 15 min</text>
+   <rect x="172" y="62" width="120" height="26" rx="3" class="fr2"/><text x="232" y="80" font-size="12" text-anchor="middle" class="tw b">access nuevo</text>
+   <rect x="304" y="62" width="120" height="26" rx="3" class="fr2"/><text x="364" y="80" font-size="12" text-anchor="middle" class="tw b">access nuevo</text>
+   <text x="560" y="81" font-size="15" text-anchor="middle" class="tr b">· · ·</text>
+   <rect x="788" y="62" width="120" height="26" rx="3" class="fr2"/><text x="848" y="80" font-size="12" text-anchor="middle" class="tw b">último access</text>
+   <rect x="40" y="110" width="880" height="26" rx="3" class="fs"/><text x="52" y="128" font-size="12" class="tw b">refreshToken · 7 días (jwt.refresh-expiration) · se reenvía igual en cada renovación</text>
+   <line x1="40" y1="160" x2="920" y2="160" class="ln"/>
+   <g font-size="12" class="tm"><text x="40" y="182">login</text><text x="160" y="182" text-anchor="middle">15 min</text><text x="292" y="182" text-anchor="middle">30 min</text><text x="920" y="182" text-anchor="end">7 días</text></g>
+  </svg>
+  <figcaption>15 min y 7 días son valores de ejemplo: la plantilla los lee en milisegundos de <code>jwt.expiration</code> y <code>jwt.refresh-expiration</code>.</figcaption>
+ </figure>
+ <div class="cols" style="grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)">
+  <div>
+   <h3>AuthenticationService.refreshToken</h3>
+<pre>String username = jwtService.extractUsername(request.refreshToken());
+User user = userRepository.findByEmail(username)
+    .orElseThrow(() -&gt; new UsernameNotFoundException("User not found"));
+UserDetails userDetails = convertToUserDetails(user);
+if (!jwtService.isTokenValid(request.refreshToken(), userDetails)) {
+    throw new InvalidTokenException("Invalid refresh token");
+}
+String accessToken = jwtService.generateToken(userDetails);
+return new AuthenticationResponse(accessToken, request.refreshToken());</pre>
+  </div>
+  <div>
+   <h3>El recorrido del cliente</h3>
+   <ul>
+    <li>Recibe 401 o, mejor, se adelanta unos segundos antes del <code>exp</code>.</li>
+    <li><code>POST /api/auth/refresh {"refreshToken": "…"}</code>. Es una ruta pública y exenta de CSRF.</li>
+    <li>El servidor verifica firma y caducidad, busca al usuario y emite un access nuevo. Devuelve el <b>mismo</b> refresh.</li>
+    <li>Repite la petición original una sola vez. Con varias en paralelo, hace un único refresh y las demás esperan.</li>
+    <li>Si <code>/refresh</code> falla, vuelve al login. Guarda el refresh en una cookie HttpOnly, Secure y SameSite, nunca en localStorage.</li>
+   </ul>
+  </div>
+ </div>
+ <p class="src">Plantilla: security.md › Authentication Controller (<code>POST /refresh</code>), Authentication Service (<code>refreshToken</code>), Security Best Practices.</p>
+</div>
+</section>
+
+<!-- Administración -->
+<section class="slide" id="administracion" aria-roledescription="diapositiva" aria-label="Administración del ciclo de vida">
+<div class="fr">
+ <span class="tab">Administración</span>
+ <h2>Administrar JWT es decidir qué pasa con los tokens ya emitidos, y sin estado en el servidor casi todos siguen vivos hasta su exp</h2>
+ <div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,1.75fr)">
+  <div>
+   <h3>Configuración fuera del código</h3>
+<pre>@ConfigurationProperties(prefix = "jwt")
+public record JwtProperties(
+    String secret,          <span class="c">// Base64, ≥ 256 bits</span>
+    long expiration,        <span class="c">// ms del access</span>
+    long refreshExpiration) {}</pre>
+<pre>jwt:
+  secret: ${JWT_SECRET}   <span class="c"># openssl rand -base64 32</span>
+  expiration: 900000      <span class="c"># 15 min</span>
+  refresh-expiration: 604800000</pre>
+   <p class="note">La plantilla inyecta <code>JwtProperties</code> («never hardcode credentials») pero no la define: esta es una forma posible.</p>
+  </div>
+  <div>
+   <table class="t stack">
+    <thead><tr><th>Evento</th><th>Qué pasa en la plantilla</th><th>Por qué</th></tr></thead>
+    <tbody>
+     <tr><td><b>Logout</b></td><td>Limpia el SecurityContext de esa petición. Access y refresh siguen siendo válidos.</td><td>Stateless: el servidor no guarda tokens. El cliente debe descartarlos.</td></tr>
+     <tr><td><b>Cambio de roles</b></td><td>Efectivo en la siguiente petición.</td><td>El filtro recarga UserDetails desde la BD cada vez.</td></tr>
+     <tr><td><b>Usuario desactivado</b></td><td>No puede hacer login, pero sus tokens siguen funcionando y <code>/refresh</code> le emite nuevos.</td><td>El filtro no mira <code>isEnabled()</code> y <code>convertToUserDetails</code> ignora <code>active</code>.</td></tr>
+     <tr><td><b>Cambio de contraseña</b></td><td>Los tokens anteriores siguen valiendo.</td><td>El token no lleva versión ni fecha de credenciales.</td></tr>
+     <tr><td><b>Rotar jwt.secret</b></td><td class="r">Invalida todos los tokens de todos los usuarios a la vez.</td><td>Una sola clave HMAC, sin <code>kid</code>.</td></tr>
+     <tr><td><b>Caduca el access</b></td><td>401 y renovación con el refresh.</td><td><code>exp</code> pasado → <code>ExpiredJwtException</code>.</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </div>
+ <p class="src">Plantilla: security.md › Authentication Controller (<code>logout</code>), UserDetailsService Implementation, JWT Service. Columna «Por qué»: análisis del código de la plantilla.</p>
+</div>
+</section>
+
+<!-- Revocación -->
+<section class="slide" id="revocacion" aria-roledescription="diapositiva" aria-label="Revocación y rotación">
+<div class="fr">
+ <span class="tab">Revocación y rotación</span>
+ <h2>Revocar un JWT obliga a reintroducir algo de estado: elige el mínimo que cubra el riesgo</h2>
+ <div class="cols" style="grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)">
+  <table class="t stack">
+   <thead><tr><th>Estrategia</th><th>Qué permite cortar</th><th>Estado en el servidor</th><th>Coste por petición</th></tr></thead>
+   <tbody>
+    <tr><td><b>Access corto</b> (5–15 min)</td><td>Acota la ventana de abuso de un token robado.</td><td>Ninguno</td><td>Ninguno</td></tr>
+    <tr><td><b>Rotación del refresh</b> con detección de reutilización</td><td>Sesiones concretas. Si llega un refresh ya usado, se revoca toda su familia.</td><td>Tabla <code>refresh_tokens</code>: hash, <code>jti</code>, familia, usado</td><td>Solo en <code>/refresh</code></td></tr>
+    <tr><td><b>Lista de denegación</b> por <code>jti</code></td><td>Un token concreto: logout real.</td><td>Redis con TTL igual al tiempo que le queda al token</td><td>Una consulta a caché</td></tr>
+    <tr><td><b>Versión de token</b> por usuario (claim <code>ver</code>)</td><td>Todos los tokens de un usuario: cambio de contraseña, desactivación, «cerrar todas las sesiones».</td><td>Columna <code>token_version</code></td><td>Ninguno extra: el filtro ya carga el usuario</td></tr>
+    <tr><td><b>Rotación de claves</b> con <code>kid</code></td><td>Todos los tokens firmados con una clave comprometida.</td><td>Varias claves activas, o JWKS con RS256</td><td>Elegir clave por <code>kid</code></td></tr>
+   </tbody>
+  </table>
+  <div>
+   <h3>Propuesta: versión de token en el filtro</h3>
+<pre>Claims c = jwtService.extractAllClaims(jwt);
+User u = userRepository
+    .findByEmail(c.getSubject()).orElseThrow();
+boolean ok = u.getActive()
+    &amp;&amp; c.get("ver", Integer.class)
+        == u.getTokenVersion();</pre>
+   <p>Al emitir, se añade <code>ver = tokenVersion</code>. Incrementarlo en la BD invalida a la vez todos los access y refresh de ese usuario.</p>
+   <p class="note">No está en la plantilla: es la extensión más barata, porque el filtro ya consulta al usuario en cada petición.</p>
+  </div>
+ </div>
+ <p class="src">Estrategias de revocación: buenas prácticas generales, no incluidas en la plantilla. La plantilla solo recomienda «Implement token refresh mechanism» y «Implement proper session timeout».</p>
+</div>
+</section>
+
+<!-- Resource Server -->
+<section class="slide" id="resource-server" aria-roledescription="diapositiva" aria-label="Alternativa OAuth2 Resource Server">
+<div class="fr">
+ <span class="tab">Alternativa estándar</span>
+ <h2>Con OAuth2 Resource Server la API deja de emitir tokens: solo los verifica con la clave pública del emisor</h2>
+ <figure class="dia">
+  <svg viewBox="-2 0 964 270" role="img" aria-label="Comparación: a la izquierda la API emite y valida con el mismo secreto; a la derecha un servidor de autorización emite y la API valida con su clave pública">
+   <text x="0" y="18" font-size="14" class="b">JWT propio (plantilla: JwtService)</text>
+   <rect x="0" y="92" width="96" height="70" class="bx" rx="5"/><text x="48" y="131" font-size="12" text-anchor="middle" class="b">Cliente</text>
+   <rect x="170" y="40" width="290" height="190" rx="8" fill="none" style="stroke:var(--rl)" stroke-width="1.5"/>
+   <text x="182" y="60" font-size="12" class="b tm">API Spring Boot</text>
+   <rect x="186" y="74" width="258" height="40" class="ac" rx="5"/><text x="315" y="99" font-size="12" text-anchor="middle" class="b">AuthenticationService · emite</text>
+   <rect x="186" y="126" width="258" height="40" class="bx" rx="5"/><text x="315" y="151" font-size="12" text-anchor="middle" class="b">JwtAuthenticationFilter · valida</text>
+   <text x="315" y="196" font-size="12" text-anchor="middle" class="tr b">mismo jwt.secret (HS256) en las dos</text>
+   <text x="315" y="216" font-size="11" text-anchor="middle" class="tm">quien valida también puede emitir</text>
+   <line x1="96" y1="110" x2="184" y2="94" class="ln" marker-end="url(#ar)"/><text x="136" y="92" font-size="11" text-anchor="middle">login</text>
+   <line x1="96" y1="146" x2="184" y2="146" class="ln" marker-end="url(#ar)"/><text x="140" y="140" font-size="11" text-anchor="middle">Bearer</text>
+   <text x="0" y="258" font-size="12" class="tm">Renovación y revocación: código propio.</text>
+   <line x1="482" y1="10" x2="482" y2="262" style="stroke:var(--rl)"/>
+   <text x="504" y="18" font-size="14" class="b">OAuth2 Resource Server (plantilla: OAuth2ResourceServerConfig)</text>
+   <rect x="504" y="104" width="90" height="70" class="bx" rx="5"/><text x="549" y="143" font-size="12" text-anchor="middle" class="b">Cliente</text>
+   <rect x="660" y="36" width="300" height="62" class="ac" rx="5"/><text x="810" y="58" font-size="12" text-anchor="middle" class="b">Authorization Server</text><text x="810" y="74" font-size="11" text-anchor="middle" class="tm">Keycloak o Spring Authorization Server</text><text x="810" y="90" font-size="11" text-anchor="middle" class="tr">firma con clave privada (RS256)</text>
+   <rect x="660" y="182" width="300" height="56" class="bx" rx="5"/><text x="810" y="205" font-size="12" text-anchor="middle" class="b">API · oauth2ResourceServer().jwt()</text><text x="810" y="223" font-size="11" text-anchor="middle" class="tm">valida firma, iss y exp con la clave pública</text>
+   <line x1="594" y1="120" x2="658" y2="76" class="ln" marker-end="url(#ar)"/><text x="652" y="66" font-size="11" text-anchor="end">login · refresh_token</text>
+   <line x1="594" y1="160" x2="658" y2="206" class="ln" marker-end="url(#ar)"/><text x="606" y="200" font-size="11">Bearer</text>
+   <line x1="810" y1="98" x2="810" y2="180" class="lr ds" marker-end="url(#arr)"/><text x="802" y="144" font-size="11" text-anchor="end" class="tr">JWKS: clave pública por kid</text>
+   <text x="504" y="258" font-size="12" class="tm">Renovación, rotación y revocación (RFC 7009): el emisor.</text>
+  </svg>
+ </figure>
+ <div class="cols" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)">
+<pre>http.oauth2ResourceServer(oauth2 -&gt; oauth2
+    .jwt(jwt -&gt; jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
+
+@Bean JwtDecoder jwtDecoder() {   <span class="c">// descubre el JWKS del emisor</span>
+    return JwtDecoders.fromIssuerLocation("https://auth.example.com");
+}
+converter.setAuthoritiesClaimName("roles");   <span class="c">// claim roles → ROLE_*</span>
+converter.setAuthorityPrefix("ROLE_");</pre>
+  <div>
+   <ul>
+    <li>Las authorities salen del token, así que un cambio de rol se aplica al emitirse el siguiente token, no en la siguiente petición.</li>
+    <li>Rotar claves no obliga a redesplegar: el decoder elige la clave pública por <code>kid</code>.</li>
+    <li>Varias APIs pueden validar sin compartir ningún secreto capaz de emitir tokens.</li>
+   </ul>
+  </div>
+ </div>
+ <p class="src">Plantilla: security.md › OAuth2 Resource Server (JWT). Equivale a <code>spring.security.oauth2.resourceserver.jwt.issuer-uri</code> en application.yml.</p>
+</div>
+</section>
+
+<!-- Riesgos -->
+<section class="slide" id="riesgos" aria-roledescription="diapositiva" aria-label="Riesgos y checklist">
+<div class="fr">
+ <span class="tab">Antes de producción</span>
+ <h2>El ejemplo de la plantilla funciona, pero deja cinco huecos en el ciclo de vida del token</h2>
+ <div class="cols" style="grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)">
+  <div>
+   <ul class="risk">
+    <li><b class="r">El refresh token abre la API.</b> Ningún claim distingue access de refresh y el filtro acepta cualquier JWT bien firmado, así que una credencial de 7 días sirve como access. <span class="s">Arreglo: claim <code>token_type</code> comprobado en el filtro.</span></li>
+    <li><b class="r">Un access token sirve para /refresh.</b> Renovando antes de que caduque, la sesión no termina nunca, aunque el refresh haya expirado. <span class="s">Arreglo: <code>/refresh</code> solo acepta <code>token_type = refresh</code>.</span></li>
+    <li><b class="r">El refresh no rota.</b> Se devuelve el mismo; si lo roban, vale hasta su <code>exp</code>. <span class="s">Arreglo: rotación con detección de reutilización.</span></li>
+    <li><b class="r">Logout y desactivación no revocan nada.</b> El filtro no comprueba <code>isEnabled()</code> y <code>/refresh</code> sigue emitiendo para usuarios inactivos. <span class="s">Arreglo: comprobar el estado de la cuenta y una versión de token.</span></li>
+    <li><b class="r">Sin <code>iss</code> ni <code>aud</code>, y con una clave simétrica.</b> Cualquier servicio con el secreto emite tokens que esta API acepta. <span class="s">Arreglo: <code>requireIssuer</code> y <code>requireAudience</code> en el parser, o RS256 si validan varios servicios.</span></li>
+   </ul>
+  </div>
+  <div>
+   <h3>Checklist de la plantilla</h3>
+   <ul class="chk">
+    <li>HTTPS siempre en producción</li>
+    <li>Secreto JWT en variables de entorno o secretos montados</li>
+    <li>BCrypt con fuerza 12 o más</li>
+    <li>Mecanismo de renovación de tokens</li>
+    <li>Rate limiting en los endpoints de autenticación</li>
+    <li>Validar todas las entradas</li>
+    <li>Registrar los eventos de seguridad</li>
+    <li>Dependencias actualizadas</li>
+   </ul>
+   <p class="big" style="margin-top:.6em">15 min</p>
+   <p>Si solo aplicas una medida, que sea esta: un access corto limita lo que vale cualquier token robado.</p>
+  </div>
+ </div>
+ <p class="src">Riesgos: análisis propio del código de security.md. Checklist: security.md › Security Best Practices.</p>
+</div>
+</section>
+
+</main>
+
+<nav class="nav" aria-label="Navegación de diapositivas">
+ <button id="prev" type="button" aria-label="Diapositiva anterior">←</button>
+ <span id="cnt" aria-live="polite">1 / 9</span>
+ <button id="next" type="button" aria-label="Diapositiva siguiente">→</button>
+ <button id="fs" type="button">Pantalla completa</button>
+</nav>
+
+<script>
+{
+ const deck = document.getElementById('deck');
+ const slides = [...deck.querySelectorAll('.slide')];
+ const cnt = document.getElementById('cnt');
+ const calm = matchMedia('(prefers-reduced-motion: reduce)');
+ let cur = 0;
+ const show = i => {
+  cur = i;
+  cnt.textContent = (i + 1) + ' / ' + slides.length + ' · ' + slides[i].getAttribute('aria-label');
+ };
+ const go = (i, instant) => {
+  i = Math.max(0, Math.min(slides.length - 1, i));
+  deck.scrollTo({left: slides[i].offsetLeft, behavior: instant || calm.matches ? 'auto' : 'smooth'});
+  show(i);
+ };
+ const seen = new IntersectionObserver(es => {
+  for (const e of es) if (e.isIntersecting) {
+   show(slides.indexOf(e.target));
+   try { history.replaceState(null, '', '#' + e.target.id); } catch (_) {}
+  }
+ }, {root: deck, threshold: 0.6});
+ slides.forEach(s => seen.observe(s));
+ const fromHash = instant => {
+  const i = slides.findIndex(s => '#' + s.id === location.hash);
+  if (i >= 0) go(i, instant);
+ };
+ addEventListener('hashchange', () => fromHash(false));
+ document.getElementById('prev').addEventListener('click', () => go(cur - 1));
+ document.getElementById('next').addEventListener('click', () => go(cur + 1));
+ document.getElementById('fs').addEventListener('click', () => {
+  const d = document;
+  try {
+   const p = d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen();
+   if (p && p.catch) p.catch(() => {});
+  } catch (_) {}
+ });
+ addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const k = e.key;
+  if (k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && !e.shiftKey)) { e.preventDefault(); go(cur + 1); }
+  else if (k === 'ArrowLeft' || k === 'PageUp' || (k === ' ' && e.shiftKey)) { e.preventDefault(); go(cur - 1); }
+  else if (k === 'Home') { e.preventDefault(); go(0); }
+  else if (k === 'End') { e.preventDefault(); go(slides.length - 1); }
+ });
+ const keep = new ResizeObserver(() => { deck.scrollLeft = slides[cur].offsetLeft; });
+ keep.observe(deck);
+ show(0);
+ fromHash(true);
+}
+</script>
+</body>
+</html>
