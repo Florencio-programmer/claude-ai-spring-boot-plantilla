@@ -1,6 +1,7 @@
 package pl.piomin.services.person;
 
 import java.time.LocalDate;
+import java.util.Locale;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -32,7 +33,7 @@ public class Person {
     public void update(String firstName, String lastName, String email, String phone, LocalDate dateOfBirth) {
         this.firstName = firstName;
         this.lastName = lastName;
-        this.email = email;
+        this.email = email.toLowerCase(Locale.ROOT);
         this.phone = phone;
         this.dateOfBirth = dateOfBirth;
     }

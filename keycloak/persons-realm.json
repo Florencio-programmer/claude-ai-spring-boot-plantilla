@@ -1,6 +1,7 @@
 {
   "realm": "persons",
   "enabled": true,
+  "accessTokenLifespan": 3600,
   "clientScopes": [
     {
       "name": "persons.read",
@@ -32,7 +33,7 @@
   "clients": [
     {
       "clientId": "persons-reader",
-      "secret": "persons-reader-secret",
+      "secret": "${PERSONS_READER_SECRET}",
       "publicClient": false,
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
@@ -43,7 +44,7 @@
     },
     {
       "clientId": "persons-writer",
-      "secret": "persons-writer-secret",
+      "secret": "${PERSONS_WRITER_SECRET}",
       "publicClient": false,
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,

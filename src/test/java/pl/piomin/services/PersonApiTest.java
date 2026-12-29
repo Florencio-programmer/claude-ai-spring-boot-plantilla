@@ -31,6 +31,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
+import pl.piomin.services.config.FailedAuthLimiter;
 import pl.piomin.services.person.PersonRepository;
 
 /** Signs real JWTs with a throwaway key, so signature, issuer, audience and expiry checks all run. */
@@ -47,6 +48,9 @@ class PersonApiTest {
 
     @Autowired
     private PersonRepository repository;
+
+    @Autowired
+    private FailedAuthLimiter limiter;
 
     /** Stands in for Keycloak's JWK Set endpoint, the same wiring Docker Compose uses. */
     @DynamicPropertySource
@@ -68,6 +72,7 @@ class PersonApiTest {
     @BeforeEach
     void clean() {
         repository.deleteAll();
+        limiter.reset();
     }
 
     @Test
@@ -100,6 +105,13 @@ class PersonApiTest {
     }
 
     @Test
+    void treatsEmailAsCaseInsensitive() {
+        create("jane@example.com");
+
+        send(HttpMethod.POST, URL, writeToken(), person("JANE@EXAMPLE.COM")).expectStatus().isEqualTo(409);
+    }
+
+    @Test
     void returnsNotFoundForUnknownPerson() {
         send(HttpMethod.PUT, URL + "/999", writeToken(), update("Janet", 0)).expectStatus().isNotFound();
         send(HttpMethod.DELETE, URL + "/999", writeToken(), null).expectStatus().isNotFound();
@@ -123,6 +135,16 @@ class PersonApiTest {
     void rejectsMissingScope() {
         send(HttpMethod.POST, URL, readToken(), person("jane@example.com")).expectStatus().isForbidden();
         send(HttpMethod.GET, URL, token("other"), null).expectStatus().isForbidden();
+    }
+
+    @Test
+    void blocksClientAfterTenFailedAttempts() {
+        for (int i = 0; i < 10; i++) {
+            send(HttpMethod.GET, URL, "garbage", null).expectStatus().isUnauthorized();
+        }
+
+        send(HttpMethod.GET, URL, readToken(), null).expectStatus().isEqualTo(429)
+                .expectHeader().valueEquals(HttpHeaders.RETRY_AFTER, "60");
     }
 
     @Test

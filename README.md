@@ -1,4 +1,6 @@
-# Person REST API (v1.0.1)
+# Person REST API (v1.0.2)
+
+Run `make env` once to generate `.env` (client secrets and Grafana password) before starting the stack; the fixed demo secrets below no longer apply. After 10 requests rejected with 401, the API answers 429 to that IP for 60 seconds.
 
 Spring Boot 4.2 / Java 25 API secured as an OAuth2 resource server (JWT from Keycloak), with H2 in memory, logs in Loki and a Grafana dashboard. The plugin documentation follows [below](#spring-boot-plugin-for-claude-code-v121).
 

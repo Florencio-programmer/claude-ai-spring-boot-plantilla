@@ -8,9 +8,15 @@ services:
       SPRING_PROFILES_ACTIVE: loki,local
       LOKI_URL: http://loki:3100/loki/api/v1/push
       # Tokens carry the public issuer URL; keys are fetched over the compose network
-      ISSUER_URI: http://localhost:8081/realms/persons
+      ISSUER_URI: ${ISSUER_URI:-http://localhost:8081/realms/persons}
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/persons/protocol/openid-connect/certs
-    depends_on: [keycloak, loki]
+    depends_on:
+      keycloak: {condition: service_healthy}
+      loki: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 5s
+      retries: 30
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.4
@@ -19,19 +25,37 @@ services:
     environment:
       KC_HOSTNAME: http://localhost:8081
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+      PERSONS_READER_SECRET: ${PERSONS_READER_SECRET:?set PERSONS_READER_SECRET in .env}
+      PERSONS_WRITER_SECRET: ${PERSONS_WRITER_SECRET:?set PERSONS_WRITER_SECRET in .env}
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 5s
+      retries: 40
     volumes:
       - ./keycloak:/opt/keycloak/data/import:ro,z
 
   loki:
     image: docker.io/grafana/loki:3.7.11
     ports: ["127.0.0.1:3100:3100"]
+    volumes:
+      - loki-data:/loki
 
   grafana:
     image: docker.io/grafana/grafana:13.4.1
     ports: ["127.0.0.1:3000:3000"]
     environment:
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?set GRAFANA_PASSWORD in .env}
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro,z
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro,z
+      - grafana-data:/var/lib/grafana
     depends_on: [loki]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health | grep -q ok"]
+      interval: 5s
+      retries: 30
+
+volumes:
+  loki-data:
+  grafana-data:

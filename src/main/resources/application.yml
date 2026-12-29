@@ -44,6 +44,10 @@ logging:
     # Hibernate would log the offending values (e.g. an email) on constraint violations
     org.hibernate.orm.jdbc.error: "off"
 
+app:
+  security:
+    max-failed-attempts: 10
+
 ---
 # Local only: H2 web console at /h2-console. It runs arbitrary SQL, so never enable it outside your machine.
 spring:
